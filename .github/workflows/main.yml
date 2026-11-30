@@ -58,6 +58,17 @@ jobs:
           echo "===== lib/db.dart 290-310 ====="
           nl -ba lib/db.dart | sed -n '290,310p'
 
+      - name: Correct known Dart syntax errors
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          sed -i '469s/])))),/]))),/' lib/main.dart
+          sed -i '493s/])))),/]))),/' lib/main.dart
+          sed -i 's/String _money(dynamic v)=((v as num?)?.toDouble()??0).toStringAsFixed(0);/String _money(dynamic v) => ((v as num?)?.toDouble() ?? 0).toStringAsFixed(0);/' lib/db.dart
+          echo "===== corrected sales/purchase closings ====="
+          nl -ba lib/main.dart | sed -n '465,500p'
+          echo "===== corrected money function ====="
+          grep -n "_money" lib/db.dart
+
       - name: Prepare Android project
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
