@@ -76,6 +76,30 @@ jobs:
             flutter create --platforms=android .
           fi
 
+      - name: Set Android minimum SDK for Firebase
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = [Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]
+          found = False
+          for path in files:
+              if not path.exists():
+                  continue
+              text = path.read_text()
+              updated = re.sub(r"minSdkVersion\\s+flutter\\.minSdkVersion", "minSdkVersion 23", text)
+              updated = re.sub(r"minSdk\\s*=\\s*flutter\\.minSdkVersion", "minSdk = 23", updated)
+              if updated != text:
+                  path.write_text(updated)
+                  found = True
+                  print(f"Updated {path} to minSdk 23")
+              if re.search(r"minSdkVersion\\s+23|minSdk\\s*=\\s*23", updated):
+                  found = True
+          if not found:
+              raise SystemExit("Could not set or verify Android minSdk 23")
+          PY
+
       - name: Install dependencies
         working-directory: ${{ env.PROJECT_DIR }}
         run: flutter pub get
