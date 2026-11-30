@@ -1,0 +1,58 @@
+name: Build Rafi Habibi LLC APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Extract Flutter source
+        run: |
+          mkdir -p extracted
+          unzip -o Rafi-Habibi-LLC-v1.3-final-source.zip -d extracted
+
+      - name: Find Flutter project
+        run: |
+          PROJECT_DIR=$(find "$GITHUB_WORKSPACE/extracted" -name pubspec.yaml -print -quit | xargs dirname)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Prepare Android project
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create . --platforms=android
+          fi
+
+      - name: Install dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: flutter pub get
+
+      - name: Build APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: flutter build apk --release
+
+      - name: Copy APK
+        run: |
+          cp "${PROJECT_DIR}/build/app/outputs/flutter-apk/app-release.apk" \
+             "${GITHUB_WORKSPACE}/Rafi-Habibi-LLC.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rafi-Habibi-LLC-APK
+          path: Rafi-Habibi-LLC.apk
