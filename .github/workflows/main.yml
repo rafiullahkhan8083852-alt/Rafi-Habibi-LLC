@@ -50,6 +50,14 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Show source around previous Dart errors
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          echo "===== lib/main.dart 450-510 ====="
+          nl -ba lib/main.dart | sed -n '450,510p'
+          echo "===== lib/db.dart 290-310 ====="
+          nl -ba lib/db.dart | sed -n '290,310p'
+
       - name: Prepare Android project
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
