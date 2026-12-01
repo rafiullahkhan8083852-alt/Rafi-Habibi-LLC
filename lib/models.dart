@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-String _id()=>DateTime.now().microsecondsSinceEpoch.toString();
+int _lastId=0;
+String _id(){final now=DateTime.now().microsecondsSinceEpoch;if(now<=_lastId){_lastId++;}else{_lastId=now;}return _lastId.toString();}
 
 class Product{
  Product({String? id,required this.name,required this.purchasePrice,required this.salePrice,required this.quantity,required this.lowStockThreshold}):id=id??_id();
@@ -18,7 +19,7 @@ class Customer{
 }
 class Sale{
  Sale({String? id,required this.productId,required this.customerId,required this.quantity,required this.unitPrice,required this.costPrice,required this.paid,required this.date}):id=id??_id();
- final String id; final String productId; final String? customerId; final double quantity,unitPrice,costPrice,paid; final DateTime date;
+ final String id; final String productId; final String? customerId; final double quantity,unitPrice,costPrice; double paid; final DateTime date;
  double get total=>quantity*unitPrice; double get remaining=>total-paid; double get profit=>quantity*(unitPrice-costPrice);
  Map<String,dynamic> toJson()=>{'id':id,'productId':productId,'customerId':customerId,'quantity':quantity,'unitPrice':unitPrice,'costPrice':costPrice,'paid':paid,'date':date.toIso8601String()};
  factory Sale.fromJson(Map<String,dynamic> j)=>Sale(id:j['id']?.toString(),productId:j['productId'].toString(),customerId:j['customerId']?.toString(),quantity:(j['quantity'] as num? ??0).toDouble(),unitPrice:(j['unitPrice'] as num? ??0).toDouble(),costPrice:(j['costPrice'] as num? ??0).toDouble(),paid:(j['paid'] as num? ??0).toDouble(),date:DateTime.tryParse(j['date']?.toString()??'')??DateTime.now());
@@ -37,18 +38,25 @@ class Expense{
  factory Expense.fromJson(Map<String,dynamic> j)=>Expense(id:j['id']?.toString(),category:(j['category']??'business') as String,amount:(j['amount'] as num? ??0).toDouble(),note:(j['note']??'') as String,date:DateTime.tryParse(j['date']?.toString()??'')??DateTime.now());
 }
 
+class DebtPayment{
+ DebtPayment({String? id,required this.customerId,required this.amount,required this.date,this.note=''}):id=id??_id();
+ final String id,customerId,note; final double amount; final DateTime date;
+ Map<String,dynamic> toJson()=>{'id':id,'customerId':customerId,'amount':amount,'date':date.toIso8601String(),'note':note};
+ factory DebtPayment.fromJson(Map<String,dynamic> j)=>DebtPayment(id:j['id']?.toString(),customerId:(j['customerId']??'').toString(),amount:(j['amount'] as num? ??0).toDouble(),date:DateTime.tryParse(j['date']?.toString()??'')??DateTime.now(),note:(j['note']??'').toString());
+}
 class RhStore extends ChangeNotifier{
- static const _key='rh_commerce_data_v2';
- final products=<Product>[],customers=<Customer>[],sales=<Sale>[],purchases=<Purchase>[],expenses=<Expense>[]; bool ready=false;
- Future<void> load()async{final p=await SharedPreferences.getInstance(),raw=p.getString(_key);if(raw!=null&&raw.isNotEmpty){final r=Map<String,dynamic>.from(jsonDecode(raw));products..clear()..addAll(_list(r['products'],Product.fromJson));customers..clear()..addAll(_list(r['customers'],Customer.fromJson));sales..clear()..addAll(_list(r['sales'],Sale.fromJson));purchases..clear()..addAll(_list(r['purchases'],Purchase.fromJson));expenses..clear()..addAll(_list(r['expenses'],Expense.fromJson));}ready=true;notifyListeners();}
+ static const _key='rh_commerce_data_v3';
+ static const _legacyKey='rh_commerce_data_v2';
+ final products=<Product>[],customers=<Customer>[],sales=<Sale>[],purchases=<Purchase>[],expenses=<Expense>[]; final payments=<DebtPayment>[]; bool ready=false;
+ Future<void> load()async{final p=await SharedPreferences.getInstance(),raw=p.getString(_key)??p.getString(_legacyKey);if(raw!=null&&raw.isNotEmpty){final r=Map<String,dynamic>.from(jsonDecode(raw));products..clear()..addAll(_list(r['products'],Product.fromJson));customers..clear()..addAll(_list(r['customers'],Customer.fromJson));sales..clear()..addAll(_list(r['sales'],Sale.fromJson));purchases..clear()..addAll(_list(r['purchases'],Purchase.fromJson));expenses..clear()..addAll(_list(r['expenses'],Expense.fromJson));payments..clear()..addAll(_list(r['payments'],DebtPayment.fromJson));}ready=true;notifyListeners();}
  List<T> _list<T>(dynamic v,T Function(Map<String,dynamic>) f)=>v is List?v.map((e)=>f(Map<String,dynamic>.from(e as Map))).toList():<T>[];
- Future<void> _save()async{final p=await SharedPreferences.getInstance();await p.setString(_key,jsonEncode({'version':2,'products':products.map((e)=>e.toJson()).toList(),'customers':customers.map((e)=>e.toJson()).toList(),'sales':sales.map((e)=>e.toJson()).toList(),'purchases':purchases.map((e)=>e.toJson()).toList(),'expenses':expenses.map((e)=>e.toJson()).toList()}));notifyListeners();}
+ Future<void> _save()async{final p=await SharedPreferences.getInstance();await p.setString(_key,jsonEncode({'version':2,'products':products.map((e)=>e.toJson()).toList(),'customers':customers.map((e)=>e.toJson()).toList(),'sales':sales.map((e)=>e.toJson()).toList(),'purchases':purchases.map((e)=>e.toJson()).toList(),'expenses':expenses.map((e)=>e.toJson()).toList(),'payments':payments.map((e)=>e.toJson()).toList()}));notifyListeners();}
  Product? product(String id){for(final x in products){if(x.id==id)return x;}return null;}
  Customer? customer(String? id){if(id==null)return null;for(final x in customers){if(x.id==id)return x;}return null;}
  double customerDebt(String id)=>sales.where((s)=>s.customerId==id).fold(0.0,(a,s)=>a+s.remaining);
  double get todaySales{final n=DateTime.now();return sales.where((s)=>_day(s.date,n)).fold(0.0,(a,s)=>a+s.total);}
  double get todayProfit{final n=DateTime.now();final p=sales.where((s)=>_day(s.date,n)).fold(0.0,(a,s)=>a+s.profit),e=expenses.where((x)=>_day(x.date,n)).fold(0.0,(a,x)=>a+x.amount);return p-e;}
- double get totalDebt=>customers.fold(0.0,(a,c)=>a+customerDebt(c.id));
+ double get totalDebt=>sales.fold(0.0,(a,s)=>a+s.remaining);
  int get lowStockCount=>products.where((p)=>p.quantity<=p.lowStockThreshold).length;
  double get totalExpenses=>expenses.fold(0.0,(a,e)=>a+e.amount);
  Future<void> addProduct(Product x)async{products.add(x);await _save();}
@@ -58,14 +66,15 @@ class RhStore extends ChangeNotifier{
  Future<void> updateCustomer(Customer x)async{final i=customers.indexWhere((c)=>c.id==x.id);if(i>=0){customers[i]=x;await _save();}}
  Future<void> deleteCustomer(String id)async{if(sales.any((s)=>s.customerId==id))return;customers.removeWhere((c)=>c.id==id);await _save();}
  Future<void> addSale(Sale x)async{final p=product(x.productId);if(p==null||x.quantity<=0||x.quantity>p.quantity||x.paid<0||x.paid>x.total)throw Exception('Invalid sale');p.quantity-=x.quantity;sales.add(x);await _save();}
- Future<void> updateSale(Sale x)async{final i=sales.indexWhere((s)=>s.id==x.id);if(i<0)return;final old=sales[i],op=product(old.productId),np=product(x.productId);if(op==null||np==null)return;op.quantity+=old.quantity;if(x.quantity>np.quantity)throw Exception('Insufficient stock');np.quantity-=x.quantity;sales[i]=x;await _save();}
+ Future<void> updateSale(Sale x)async{final i=sales.indexWhere((s)=>s.id==x.id);if(i<0)return;final old=sales[i],op=product(old.productId),np=product(x.productId);if(op==null||np==null)throw Exception('Product not found');final available=np.quantity+(op.id==np.id?old.quantity:0);if(x.quantity<=0||x.quantity>available||x.paid<0||x.paid>x.total)throw Exception('Invalid sale or insufficient stock');if(op.id==np.id){np.quantity=available-x.quantity;}else{op.quantity+=old.quantity;np.quantity-=x.quantity;}sales[i]=x;await _save();}
  Future<void> deleteSale(String id)async{final i=sales.indexWhere((s)=>s.id==id);if(i<0)return;final s=sales[i];product(s.productId)?.quantity+=s.quantity;sales.removeAt(i);await _save();}
  Future<void> addPurchase(Purchase x)async{final p=product(x.productId);if(p==null||x.quantity<=0)return;p.quantity+=x.quantity;p.purchasePrice=x.unitCost;purchases.add(x);await _save();}
- Future<void> deletePurchase(String id)async{final i=purchases.indexWhere((p)=>p.id==id);if(i<0)return;final x=purchases[i];product(x.productId)?.quantity-=x.quantity;purchases.removeAt(i);await _save();}
+ Future<void> deletePurchase(String id)async{final i=purchases.indexWhere((p)=>p.id==id);if(i<0)return;final x=purchases[i],p=product(x.productId);if(p==null||p.quantity<x.quantity)throw Exception('Cannot remove purchase: stock has already been sold or adjusted');p.quantity-=x.quantity;purchases.removeAt(i);await _save();}
+ Future<void> collectCustomerPayment(String customerId,double amount,{String note=''})async{if(amount<=0||customer(customerId)==null)throw Exception('Invalid payment');final due=sales.where((s)=>s.customerId==customerId&&s.remaining>0).toList()..sort((a,b)=>a.date.compareTo(b.date));final total=due.fold(0.0,(a,s)=>a+s.remaining);if(amount>total+0.000001)throw Exception('Payment exceeds outstanding debt');var left=amount;for(final sale in due){if(left<=0)break;final part=left<sale.remaining?left:sale.remaining;sale.paid+=part;left-=part;}payments.add(DebtPayment(customerId:customerId,amount:amount,date:DateTime.now(),note:note));await _save();}
  Future<void> addExpense(Expense x)async{expenses.add(x);await _save();}
  Future<void> deleteExpense(String id)async{expenses.removeWhere((e)=>e.id==id);await _save();}
  Future<void> clearTrialData()async{products.clear();customers.clear();sales.clear();purchases.clear();expenses.clear();await _save();}
- String backup()=>jsonEncode({'version':2,'products':products.map((e)=>e.toJson()).toList(),'customers':customers.map((e)=>e.toJson()).toList(),'sales':sales.map((e)=>e.toJson()).toList(),'purchases':purchases.map((e)=>e.toJson()).toList(),'expenses':expenses.map((e)=>e.toJson()).toList()});
- Future<bool> restore(String text)async{try{final r=Map<String,dynamic>.from(jsonDecode(text));products..clear()..addAll(_list(r['products'],Product.fromJson));customers..clear()..addAll(_list(r['customers'],Customer.fromJson));sales..clear()..addAll(_list(r['sales'],Sale.fromJson));purchases..clear()..addAll(_list(r['purchases'],Purchase.fromJson));expenses..clear()..addAll(_list(r['expenses'],Expense.fromJson));await _save();return true;}catch(_){return false;}}
+ String backup()=>jsonEncode({'version':2,'products':products.map((e)=>e.toJson()).toList(),'customers':customers.map((e)=>e.toJson()).toList(),'sales':sales.map((e)=>e.toJson()).toList(),'purchases':purchases.map((e)=>e.toJson()).toList(),'expenses':expenses.map((e)=>e.toJson()).toList(),'payments':payments.map((e)=>e.toJson()).toList()});
+ Future<bool> restore(String text)async{try{final r=Map<String,dynamic>.from(jsonDecode(text));final np=_list(r['products'],Product.fromJson),nc=_list(r['customers'],Customer.fromJson),ns=_list(r['sales'],Sale.fromJson),npu=_list(r['purchases'],Purchase.fromJson),ne=_list(r['expenses'],Expense.fromJson),npm=_list(r['payments'],DebtPayment.fromJson);if(np.any((x)=>x.id.isEmpty||x.name.trim().isEmpty||x.quantity<0)||ns.any((x)=>x.quantity<=0||x.paid<0||x.paid>x.total)||npm.any((x)=>x.amount<=0))return false;products..clear()..addAll(np);customers..clear()..addAll(nc);sales..clear()..addAll(ns);purchases..clear()..addAll(npu);expenses..clear()..addAll(ne);payments..clear()..addAll(npm);await _save();return true;}catch(_){return false;}}
  bool _day(DateTime a,DateTime b)=>a.year==b.year&&a.month==b.month&&a.day==b.day;
 }
