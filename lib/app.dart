@@ -74,7 +74,7 @@ class SalesPage extends StatelessWidget{
   @override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[
     Row(children:[Expanded(child:Text(t('خرڅلاو','Sales'),style:const TextStyle(fontSize:26,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>showSaleDialog(c,store,t),icon:const Icon(Icons.add_circle_rounded,size:32))]),
     const SizedBox(height:10),if(store.sales.isEmpty)Empty(text:t('تر اوسه خرڅلاو نشته','No sales yet')),
-    ...store.sales.reversed.map((s){final p=store.product(s.productId),cu=store.customer(s.customerId);return Card(child:ListTile(title:Text(p?.name??t('حذف شوی جنس','Deleted product')),subtitle:Text(s.quantity.toStringAsFixed(0)+' × '+money(s.unitPrice)+' • '+(cu?.name??t('نقدي','Cash'))),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='delete')deleteWithConfirm(c,store,()=>store.deleteSale(s.id),t('دا خرڅلاو حذف شي؟','Delete this sale?'));},itemBuilder:(_)=>[PopupMenuItem(value:'delete',child:Text(t('حذف','Delete')))]));})
+    ...store.sales.reversed.map((s){final p=store.product(s.productId),cu=store.customer(s.customerId);return Card(child:ListTile(title:Text(p?.name??t('حذف شوی جنس','Deleted product')),subtitle:Text(s.quantity.toStringAsFixed(0)+' × '+money(s.unitPrice)+' • '+(cu?.name??t('نقدي','Cash'))),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='delete')deleteWithConfirm(c,store,()=>store.deleteSale(s.id),t('دا خرڅلاو حذف شي؟','Delete this sale?'));},itemBuilder:(_)=>[PopupMenuItem(value:'delete',child:Text(t('حذف','Delete')))])));})
   ]);
 }
 class MorePage extends StatelessWidget{
