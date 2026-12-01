@@ -18,14 +18,14 @@ class _RhAppState extends State<RhApp>{
       theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF173B67)),scaffoldBackgroundColor:const Color(0xFFF5F7FB)),
       home:!store.ready?const Scaffold(body:Center(child:CircularProgressIndicator())):
       Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,
-        child:Shell(store:store,t:t,index:index,onIndex:(v)=>setState(()=>index=v))))
+        child:Shell(store:store,t:t,index:index,onIndex:(v)=>setState(()=>index=v),onLanguage:()=>setState(()=>english=!english))))
   );
 }
 class Shell extends StatelessWidget{
-  const Shell({super.key,required this.store,required this.t,required this.index,required this.onIndex});
-  final RhStore store; final String Function(String,String)t; final int index; final ValueChanged<int> onIndex;
+  const Shell({super.key,required this.store,required this.t,required this.index,required this.onIndex,required this.onLanguage});
+  final RhStore store; final String Function(String,String)t; final int index; final ValueChanged<int> onIndex; final VoidCallback onLanguage;
   @override Widget build(BuildContext c){
-    final pages=[Dashboard(store:store,t:t),SalesPage(store:store,t:t),ProductsPage(store:store,t:t),MorePage(store:store,t:t)];
+    final pages=[Dashboard(store:store,t:t,onLanguage:onLanguage),SalesPage(store:store,t:t),ProductsPage(store:store,t:t),MorePage(store:store,t:t)];
     return Scaffold(body:SafeArea(child:pages[index]),bottomNavigationBar:NavigationBar(selectedIndex:index,onDestinationSelected:onIndex,destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_rounded),label:t('ډشبورډ','Dashboard')),
       NavigationDestination(icon:const Icon(Icons.point_of_sale_rounded),label:t('خرڅلاو','Sales')),
@@ -34,9 +34,9 @@ class Shell extends StatelessWidget{
   }
 }
 class Dashboard extends StatelessWidget{
-  const Dashboard({super.key,required this.store,required this.t}); final RhStore store; final String Function(String,String)t;
+  const Dashboard({super.key,required this.store,required this.t,required this.onLanguage}); final RhStore store; final String Function(String,String)t; final VoidCallback onLanguage;
   @override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[
-    Row(children:[Container(width:54,height:54,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B67),Color(0xFF2B6CB0)]),borderRadius:BorderRadius.circular(16)),child:const Text('RH',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:20))),const SizedBox(width:14),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('RH Commerce',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),Text('Rafi Habibi • Offline Commerce',style:TextStyle(color:Colors.grey,fontSize:12))]))]),
+    Row(children:[Container(width:54,height:54,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B67),Color(0xFF2B6CB0)]),borderRadius:BorderRadius.circular(16)),child:const Text('RH',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:20))),const SizedBox(width:14),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('RH Commerce',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),Text('Rafi Habibi • Offline Commerce',style:TextStyle(color:Colors.grey,fontSize:12))])),IconButton(tooltip:t('ژبه بدلول','Change language'),onPressed:onLanguage,icon:const Icon(Icons.language_rounded))]),
     const SizedBox(height:18),Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B67),Color(0xFF2B6CB0)]),borderRadius:BorderRadius.circular(24)),child:Text(t('ستاسو کاروبار، یو مسلکي مرکز','Your business, one professional center'),style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900))),
     const SizedBox(height:22),Text(t('چټک کارونه','Quick Actions'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:12),
     GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.18,children:[
