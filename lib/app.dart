@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:local_auth/local_auth.dart';
 import 'models.dart';
 
 class RhApp extends StatefulWidget {
@@ -86,6 +87,7 @@ class MorePage extends StatelessWidget{
     tile(c,Icons.directions_car_filled_rounded,t('د موټر مصارف','Vehicle Expenses'),()=>showExpenses(c,store,t,vehicle:true)),
     tile(c,Icons.bar_chart_rounded,t('راپورونه','Reports'),()=>showReports(c,store,t)),
     tile(c,Icons.settings_rounded,t('تنظیمات','Settings'),()=>showSettings(c,store,t)),
+    tile(c,Icons.fingerprint_rounded,t('امنیت: PIN / بایومیټریک','Security: PIN / Biometrics'),()=>showSecurity(c,t)),
     tile(c,Icons.backup_rounded,t('Backup / Restore','Backup / Restore'),()=>showBackup(c,store,t)),
     tile(c,Icons.delete_sweep_rounded,t('Trial Data پاکول','Clear Trial Data'),()=>confirmClear(c,store,t))
   ]);
@@ -162,4 +164,21 @@ Future<void> showBackup(BuildContext c,RhStore s,String Function(String,String)t
 }
 Future<void> confirmClear(BuildContext c,RhStore s,String Function(String,String)t)async{
  final ok=await showDialog<bool>(context:c,builder:(_)=>AlertDialog(title:Text(t('Trial Data پاکول؟','Clear trial data?')),content:Text(t('دا عمل ټول محلي معلومات پاکوي.','This clears all local data.')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(t('پاکول','Clear')))]));if(ok==true)await s.clearTrialData();
+}
+
+Future<void> showSecurity(BuildContext c,String Function(String,String)t)async{
+  final auth=LocalAuthentication();
+  bool supported=false,biometric=false;
+  try{supported=await auth.isDeviceSupported();biometric=await auth.canCheckBiometrics;}catch(_){}
+  if(!c.mounted)return;
+  await showDialog(context:c,builder:(_)=>AlertDialog(
+    title:Text(t('امنیت','Security')),
+    content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(t('د موبایل بایومیټریک ملاتړ: ','Device biometric support: ')+(supported?t('شته','Available'):t('نشته','Not available'))),
+      Text(t('Fingerprint / Face: ','Fingerprint / Face: ')+(biometric?t('شته','Available'):t('نشته','Not available'))),
+      const SizedBox(height:12),
+      FilledButton.icon(onPressed:!supported?null:()async{try{final ok=await auth.authenticate(localizedReason:t('د RH Commerce د خلاصولو لپاره تایید وکړئ','Authenticate to access RH Commerce'),biometricOnly:false);if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(ok?t('تایید بریالی شو','Authentication successful'):t('تایید لغوه شو','Authentication canceled'))));}catch(_){if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('بایومیټریک فعال نه شو','Biometric authentication failed'))));}},icon:const Icon(Icons.fingerprint),label:Text(t('بایومیټریک وازمویه','Test biometrics')))
+    ]),
+    actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('بندول','Close')))]
+  ));
 }
