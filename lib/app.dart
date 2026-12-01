@@ -87,6 +87,7 @@ class MorePage extends StatelessWidget{
     tile(c,Icons.directions_car_filled_rounded,t('د موټر مصارف','Vehicle Expenses'),()=>showExpenses(c,store,t,vehicle:true)),
     tile(c,Icons.bar_chart_rounded,t('راپورونه','Reports'),()=>showReports(c,store,t)),
     tile(c,Icons.menu_book_rounded,t('ورځنۍ روزنامچه','Daily Journal'),()=>showJournal(c,store,t)),
+    tile(c,Icons.tune_rounded,t('د سټاک تعدیل','Stock Adjustment'),()=>showStockAdjustment(c,store,t)),
     tile(c,Icons.settings_rounded,t('تنظیمات','Settings'),()=>showSettings(c,store,t)),
     tile(c,Icons.fingerprint_rounded,t('امنیت: PIN / بایومیټریک','Security: PIN / Biometrics'),()=>showSecurity(c,t)),
     tile(c,Icons.backup_rounded,t('Backup / Restore','Backup / Restore'),()=>showBackup(c,store,t)),
@@ -161,12 +162,22 @@ Future<void> showExpenses(BuildContext c,RhStore s,String Function(String,String
   ...list.reversed.map((x)=>Card(child:ListTile(title:Text(x.category.split(':').last),subtitle:Text(x.note),trailing:Text(money(x.amount)))))
  ]));
 }
+Future<void> showStockAdjustment(BuildContext c,RhStore s,String Function(String,String)t)async{
+ if(s.products.isEmpty){ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('لومړی جنس اضافه کړه','Add a product first'))));return;}
+ String pid=s.products.first.id;final qty=TextEditingController(),reason=TextEditingController();
+ await showDialog(context:c,builder:(_)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(title:Text(t('د سټاک تعدیل','Stock Adjustment')),content:Column(mainAxisSize:MainAxisSize.min,children:[
+  DropdownButtonFormField<String>(value:pid,items:s.products.map((p)=>DropdownMenuItem(value:p.id,child:Text(p.name))).toList(),onChanged:(v)=>set(()=>pid=v??pid),decoration:InputDecoration(labelText:t('جنس','Product'))),
+  field(qty,t('د مقدار بدلون (+ اضافه / - کمول)','Quantity change (+ add / - remove)'),num:true),
+  field(reason,t('دلیل / یادښت','Reason / Note'))
+ ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{final delta=double.tryParse(qty.text)??0;if(delta==0||reason.text.trim().isEmpty)return;try{await s.addStockAdjustment(StockAdjustment(productId:pid,quantityDelta:delta,reason:reason.text.trim(),date:DateTime.now()));if(ctx.mounted)Navigator.pop(ctx);}catch(_){if(ctx.mounted)ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(t('موجوده سټاک کافي نه دی','Insufficient stock'))));}},child:Text(t('ثبت','Save')))])));
+}
 Future<void> showJournal(BuildContext c,RhStore s,String Function(String,String)t)async{
  final rows=<({DateTime date,String title,String detail,double amount})>[
   ...s.sales.map((x)=>(date:x.date,title:t('خرڅلاو','Sale'),detail:(s.product(x.productId)?.name??'')+' • '+t('ترلاسه','Paid')+': '+money(x.paid),amount:x.total)),
   ...s.purchases.map((x)=>(date:x.date,title:t('خرید','Purchase'),detail:s.product(x.productId)?.name??'',amount:x.total)),
   ...s.expenses.map((x)=>(date:x.date,title:x.category.startsWith('vehicle:')?t('د موټر مصرف','Vehicle expense'):t('د کاروبار مصرف','Business expense'),detail:x.note,amount:x.amount)),
-  ...s.payments.map((x)=>(date:x.date,title:t('د پور قسط','Debt payment'),detail:s.customer(x.customerId)?.name??'',amount:x.amount))
+  ...s.payments.map((x)=>(date:x.date,title:t('د پور قسط','Debt payment'),detail:s.customer(x.customerId)?.name??'',amount:x.amount)),
+  ...s.adjustments.map((x)=>(date:x.date,title:t('د سټاک تعدیل','Stock adjustment'),detail:(s.product(x.productId)?.name??'')+' • '+x.reason,amount:x.quantityDelta))
  ]..sort((a,b)=>b.date.compareTo(a.date));
  await showModalBottomSheet(context:c,isScrollControlled:true,builder:(_)=>SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
   Text(t('ورځنۍ روزنامچه','Daily Journal'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),
