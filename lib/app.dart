@@ -119,8 +119,8 @@ Future<void> showSaleDialog(BuildContext c,RhStore s,String Function(String,Stri
     field(paid,t('ورکړل شوې پیسې','Paid amount'),num:true)
   ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{
    final qty=double.tryParse(q.text)??0,price=double.tryParse(pr.text)??0,pay=double.tryParse(paid.text)??0;
-   if(qty<=0||price<0||pay<0||pay>qty*price||qty>p.quantity){ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(t('د خرڅلاو معلومات ناسم دي','Invalid sale data'))));return;}
-   await s.addSale(Sale(productId:pid,customerId:cid.isEmpty?null:cid,quantity:qty,unitPrice:price,costPrice:p.purchasePrice,paid:pay,date:DateTime.now()));if(ctx.mounted)Navigator.pop(ctx);
+   if(qty<=0||price<=0||pay<0||pay>qty*price||qty>p.quantity||(pay+0.000001<qty*price&&cid.isEmpty)){ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(t('معلومات ناسم دي؛ د پور خرڅلاو لپاره مشتری وټاکه','Invalid sale; select a customer for credit sales'))));return;}
+   try{await s.addSale(Sale(productId:pid,customerId:cid.isEmpty?null:cid,quantity:qty,unitPrice:price,costPrice:p.purchasePrice,paid:pay,date:DateTime.now()));if(ctx.mounted)Navigator.pop(ctx);}catch(_){if(ctx.mounted)ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(t('خرڅلاو ثبت نه شو؛ معلومات بیا وګوره','Sale could not be saved; check the details'))));}
   },child:Text(t('ثبت','Save')))]);}));
 }
 Future<void> showPurchaseDialog(BuildContext c,RhStore s,String Function(String,String)t)async{
