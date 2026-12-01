@@ -86,10 +86,11 @@ class MorePage extends StatelessWidget{
     tile(c,Icons.payments_rounded,t('د کاروبار مصارف','Business Expenses'),()=>showExpenses(c,store,t)),
     tile(c,Icons.directions_car_filled_rounded,t('د موټر مصارف','Vehicle Expenses'),()=>showExpenses(c,store,t,vehicle:true)),
     tile(c,Icons.bar_chart_rounded,t('راپورونه','Reports'),()=>showReports(c,store,t)),
+    tile(c,Icons.menu_book_rounded,t('ورځنۍ روزنامچه','Daily Journal'),()=>showJournal(c,store,t)),
     tile(c,Icons.settings_rounded,t('تنظیمات','Settings'),()=>showSettings(c,store,t)),
     tile(c,Icons.fingerprint_rounded,t('امنیت: PIN / بایومیټریک','Security: PIN / Biometrics'),()=>showSecurity(c,t)),
     tile(c,Icons.backup_rounded,t('Backup / Restore','Backup / Restore'),()=>showBackup(c,store,t)),
-    tile(c,Icons.delete_sweep_rounded,t('Trial Data پاکول','Clear Trial Data'),()=>confirmClear(c,store,t))
+
   ]);
   Widget tile(BuildContext c,IconData i,String s,VoidCallback onTap)=>Card(child:ListTile(onTap:onTap,leading:Icon(i,color:Theme.of(c).colorScheme.primary),title:Text(s,style:const TextStyle(fontWeight:FontWeight.w700)),trailing:const Icon(Icons.chevron_left_rounded)));
 }
@@ -152,6 +153,19 @@ Future<void> showExpenses(BuildContext c,RhStore s,String Function(String,String
   Row(children:[Expanded(child:Text(vehicle?t('د موټر مصارف','Vehicle Expenses'):t('د کاروبار مصارف','Business Expenses'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>showExpenseDialog(c,s,t,vehicle:vehicle),icon:const Icon(Icons.add))]),
   ...list.reversed.map((x)=>Card(child:ListTile(title:Text(x.category.split(':').last),subtitle:Text(x.note),trailing:Text(money(x.amount)))))
  ]));
+}
+Future<void> showJournal(BuildContext c,RhStore s,String Function(String,String)t)async{
+ final rows=<({DateTime date,String title,String detail,double amount})>[
+  ...s.sales.map((x)=>(date:x.date,title:t('خرڅلاو','Sale'),detail:(s.product(x.productId)?.name??'')+' • '+t('ترلاسه','Paid')+': '+money(x.paid),amount:x.total)),
+  ...s.purchases.map((x)=>(date:x.date,title:t('خرید','Purchase'),detail:s.product(x.productId)?.name??'',amount:x.total)),
+  ...s.expenses.map((x)=>(date:x.date,title:x.category.startsWith('vehicle:')?t('د موټر مصرف','Vehicle expense'):t('د کاروبار مصرف','Business expense'),detail:x.note,amount:x.amount)),
+  ...s.payments.map((x)=>(date:x.date,title:t('د پور قسط','Debt payment'),detail:s.customer(x.customerId)?.name??'',amount:x.amount))
+ ]..sort((a,b)=>b.date.compareTo(a.date));
+ await showModalBottomSheet(context:c,isScrollControlled:true,builder:(_)=>SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
+  Text(t('ورځنۍ روزنامچه','Daily Journal'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),
+  if(rows.isEmpty)Empty(text:t('تر اوسه ثبت نشته','No entries yet')),
+  ...rows.map((x)=>Card(child:ListTile(title:Text(x.title),subtitle:Text(x.detail+' • '+x.date.toLocal().toString().substring(0,16)),trailing:Text(money(x.amount)))))
+ ])));
 }
 Future<void> showReports(BuildContext c,RhStore s,String Function(String,String)t)async{
  final sales=s.sales.fold(0.0,(a,x)=>a+x.total),gross=s.sales.fold(0.0,(a,x)=>a+x.profit),net=gross-s.totalExpenses;await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('راپورونه','Reports')),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
