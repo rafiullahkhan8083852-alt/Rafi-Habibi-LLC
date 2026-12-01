@@ -18,7 +18,7 @@ class _RhAppState extends State<RhApp>{
       theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF173B67)),scaffoldBackgroundColor:const Color(0xFFF5F7FB)),
       home:!store.ready?const Scaffold(body:Center(child:CircularProgressIndicator())):
       Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,
-        child:Shell(store:store,t:t,index:index,onIndex:(v)=>setState(()=>index=v)))))
+        child:Shell(store:store,t:t,index:index,onIndex:(v)=>setState(()=>index=v))))
   );
 }
 class Shell extends StatelessWidget{
@@ -66,7 +66,7 @@ class ProductsPage extends StatelessWidget{
   @override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[
     Row(children:[Expanded(child:Text(t('اجناس او سټاک','Products & Stock'),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>showProductDialog(c,store,t),icon:const Icon(Icons.add_circle_rounded,size:32))]),
     const SizedBox(height:12),if(store.products.isEmpty)Empty(text:t('تر اوسه جنس نشته','No products yet')),
-    ...store.products.map((p)=>Card(child:ListTile(title:Text(p.name,style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(t('خرید','Buy')+': '+money(p.purchasePrice)+' • '+t('خرڅ','Sell')+': '+money(p.salePrice)),leading:CircleAvatar(child:Text(p.quantity.toStringAsFixed(0))),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')showProductDialog(c,store,t,p:p);if(v=='delete')deleteWithConfirm(c,store,()=>store.deleteProduct(p.id),t('دا جنس حذف شي؟','Delete this product?'));},itemBuilder:(_)=>[PopupMenuItem(value:'edit',child:Text(t('سمول','Edit'))),PopupMenuItem(value:'delete',child:Text(t('حذف','Delete')))])))
+    ...store.products.map((p)=>Card(child:ListTile(title:Text(p.name,style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(t('خرید','Buy')+': '+money(p.purchasePrice)+' • '+t('خرڅ','Sell')+': '+money(p.salePrice)),leading:CircleAvatar(child:Text(p.quantity.toStringAsFixed(0))),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')showProductDialog(c,store,t,p:p);if(v=='delete')deleteWithConfirm(c,store,()=>store.deleteProduct(p.id),t('دا جنس حذف شي؟','Delete this product?'));},itemBuilder:(_)=>[PopupMenuItem(value:'edit',child:Text(t('سمول','Edit'))),PopupMenuItem(value:'delete',child:Text(t('حذف','Delete')))]))))
   ]);
 }
 class SalesPage extends StatelessWidget{
