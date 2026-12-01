@@ -124,10 +124,17 @@ Future<void> showSaleDialog(BuildContext c,RhStore s,String Function(String,Stri
 }
 Future<void> showPurchaseDialog(BuildContext c,RhStore s,String Function(String,String)t)async{
  if(s.products.isEmpty){ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('لومړی جنس اضافه کړه','Add a product first'))));return;}
- String pid=s.products.first.id;final q=TextEditingController(text:'1'),cost=TextEditingController(text:s.products.first.purchasePrice.toString());
- await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('نوی خرید','New Purchase')),content:Column(mainAxisSize:MainAxisSize.min,children:[
-  DropdownButtonFormField<String>(value:pid,items:s.products.map((x)=>DropdownMenuItem(value:x.id,child:Text(x.name))).toList(),onChanged:(v){if(v!=null)pid=v;},decoration:InputDecoration(labelText:t('جنس','Product'))),field(q,t('مقدار','Quantity'),num:true),field(cost,t('واحد قیمت','Unit cost'),num:true)]),actions:[
-  TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{final qty=double.tryParse(q.text)??0,unit=double.tryParse(cost.text)??0;if(qty<=0||unit<0)return;await s.addPurchase(Purchase(productId:pid,quantity:qty,unitCost:unit,date:DateTime.now()));if(c.mounted)Navigator.pop(c);},child:Text(t('ثبت','Save')))]));
+ String pid=s.products.first.id,paymentType='cash';bool invoice=false;
+ final q=TextEditingController(text:'1'),cost=TextEditingController(text:s.products.first.purchasePrice.toString());
+ await showDialog(context:c,builder:(_)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(title:Text(t('نوی خرید','New Purchase')),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+  DropdownButtonFormField<String>(value:pid,items:s.products.map((x)=>DropdownMenuItem(value:x.id,child:Text(x.name))).toList(),onChanged:(v){if(v!=null)set(()=>pid=v);},decoration:InputDecoration(labelText:t('جنس','Product'))),
+  field(q,t('مقدار','Quantity'),num:true),field(cost,t('واحد قیمت','Unit cost'),num:true),
+  SwitchListTile(contentPadding:EdgeInsets.zero,value:invoice,title:Text(t('بل / رسید لري؟','Has invoice?')),onChanged:(v)=>set(()=>invoice=v)),
+  DropdownButtonFormField<String>(value:paymentType,items:[DropdownMenuItem(value:'cash',child:Text(t('نغدي','Cash'))),DropdownMenuItem(value:'credit',child:Text(t('پور / وروسته تادیه','Credit / Pay later')))],onChanged:(v)=>set(()=>paymentType=v??'cash'),decoration:InputDecoration(labelText:t('د خرید د پیسو حالت','Purchase payment type')))
+ ])),actions:[
+  TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('لغوه','Cancel'))),
+  FilledButton(onPressed:()async{final qty=double.tryParse(q.text)??0,unit=double.tryParse(cost.text)??0;if(qty<=0||unit<0)return;await s.addPurchase(Purchase(productId:pid,quantity:qty,unitCost:unit,date:DateTime.now(),invoice:invoice,paymentType:paymentType));if(ctx.mounted)Navigator.pop(ctx);},child:Text(t('ثبت','Save')))
+ ])));
 }
 Future<void> showExpenseDialog(BuildContext c,RhStore s,String Function(String,String)t,{bool vehicle=false})async{
  final amount=TextEditingController(),note=TextEditingController();final cats=vehicle?[t('ګیس/سونګ','Fuel/Gas'),t('تیل','Oil'),t('ترمیم','Repair'),t('نور','Other')]:[t('دکان','Shop'),t('ترانسپورت','Transport'),t('نور','Other')];String cat=cats.first;
