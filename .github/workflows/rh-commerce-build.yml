@@ -41,6 +41,9 @@ jobs:
       - name: Analyze
         working-directory: build_app
         run: flutter analyze --no-fatal-infos
+      - name: Run automated tests
+        working-directory: build_app
+        run: flutter test
       - name: Build release APK
         working-directory: build_app
         run: flutter build apk --release
