@@ -1,0 +1,50 @@
+name: Build RH Commerce APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - rh-commerce-foundation
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create Flutter Android project
+        run: |
+          flutter --version
+          mkdir -p build_app
+          flutter create --empty --project-name rh_commerce --org com.rafihabibi --platforms android build_app
+
+      - name: Copy RH Commerce source
+        run: |
+          cp pubspec.yaml build_app/pubspec.yaml
+          rm -rf build_app/lib
+          cp -R lib build_app/lib
+
+      - name: Get packages
+        working-directory: build_app
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: build_app
+        run: flutter analyze
+
+      - name: Build release APK
+        working-directory: build_app
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rh-commerce-release
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
