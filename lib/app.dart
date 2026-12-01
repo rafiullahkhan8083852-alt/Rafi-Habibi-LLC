@@ -39,13 +39,13 @@ class Dashboard extends StatelessWidget{
     Row(children:[Container(width:54,height:54,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B67),Color(0xFF2B6CB0)]),borderRadius:BorderRadius.circular(16)),child:const Text('RH',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:20))),const SizedBox(width:14),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('RH Commerce',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),Text('Rafi Habibi • Offline Commerce',style:TextStyle(color:Colors.grey,fontSize:12))]))]),
     const SizedBox(height:18),Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B67),Color(0xFF2B6CB0)]),borderRadius:BorderRadius.circular(24)),child:Text(t('ستاسو کاروبار، یو مسلکي مرکز','Your business, one professional center'),style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900))),
     const SizedBox(height:22),Text(t('چټک کارونه','Quick Actions'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:12),
-    GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.25,children:[
-      ActionCard(icon:Icons.point_of_sale_rounded,text:t('چټک خرڅلاو','Quick Sale'),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>SalesPage(store:store,t:t)))),
-      ActionCard(icon:Icons.person_add_alt_1_rounded,text:t('نوی مشتری','New Customer'),onTap:()=>showCustomerDialog(c,store,t)),
-      ActionCard(icon:Icons.inventory_2_rounded,text:t('نوی جنس','New Product'),onTap:()=>showProductDialog(c,store,t)),
-      ActionCard(icon:Icons.shopping_cart_checkout_rounded,text:t('نوی خرید','New Purchase'),onTap:()=>showPurchaseDialog(c,store,t)),
-      ActionCard(icon:Icons.credit_card_rounded,text:t('نوی پور خرڅلاو','Credit Sale'),onTap:()=>showSaleDialog(c,store,t,creditOnly:true)),
-      ActionCard(icon:Icons.directions_car_filled_rounded,text:t('د موټر مصرف','Vehicle Expense'),onTap:()=>showExpenseDialog(c,store,t,vehicle:true))
+    GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.18,children:[
+      ActionCard(icon:Icons.point_of_sale_rounded,text:t('چټک خرڅلاو','Quick Sale'),onTap:()=>showSaleDialog(c,store,t)),
+      ActionCard(icon:Icons.people_alt_rounded,text:t('مشتریان او پورونه','Customers & Debts'),onTap:()=>showCustomers(c,store,t)),
+      ActionCard(icon:Icons.inventory_2_rounded,text:t('اجناس او سټاک','Products & Stock'),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>ProductsPage(store:store,t:t)))),
+      ActionCard(icon:Icons.shopping_cart_checkout_rounded,text:t('خریدونه','Purchases'),onTap:()=>showPurchases(c,store,t)),
+      ActionCard(icon:Icons.credit_card_rounded,text:t('پور خرڅلاو','Credit Sale'),onTap:()=>showSaleDialog(c,store,t,creditOnly:true)),
+      ActionCard(icon:Icons.directions_car_filled_rounded,text:t('د موټر مصرف','Vehicle Expense'),onTap:()=>showExpenses(c,store,t,vehicle:true))
     ]),
     const SizedBox(height:22),Text(t('د نن ورځې وضعیت','Today at a glance'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:12),
     Row(children:[Expanded(child:Metric(value:money(store.todaySales),label:t('نننی خرڅلاو','Today Sales'),icon:Icons.point_of_sale_rounded)),const SizedBox(width:12),Expanded(child:Metric(value:money(store.todayProfit),label:t('خالصه ګټه','Net Profit'),icon:Icons.trending_up_rounded))]),
