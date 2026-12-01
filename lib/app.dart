@@ -137,8 +137,12 @@ Future<void> showExpenseDialog(BuildContext c,RhStore s,String Function(String,S
 Future<void> showCustomers(BuildContext c,RhStore s,String Function(String,String)t)async{
  await showModalBottomSheet(context:c,isScrollControlled:true,builder:(_)=>ListView(padding:const EdgeInsets.all(20),children:[
   Row(children:[Expanded(child:Text(t('مشتریان او پورونه','Customers & Debts'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>showCustomerDialog(c,s,t),icon:const Icon(Icons.add))]),
-  ...s.customers.map((x)=>Card(child:ListTile(title:Text(x.name),subtitle:Text(x.phone),trailing:Text(money(s.customerDebt(x.id))))))
+  ...s.customers.map((x)=>Card(child:ListTile(title:Text(x.name),subtitle:Text(x.phone+' • '+t('پاتې پور','Balance')+': '+money(s.customerDebt(x.id))),trailing:Wrap(mainAxisSize:MainAxisSize.min,children:[Text(money(s.customerDebt(x.id))),if(s.customerDebt(x.id)>0)IconButton(tooltip:t('د پور قسط ثبتول','Record payment'),icon:const Icon(Icons.payments_outlined),onPressed:()=>showCollectPayment(c,s,t,x))]))))
  ]));
+}
+Future<void> showCollectPayment(BuildContext c,RhStore s,String Function(String,String)t,Customer customer)async{
+ final amount=TextEditingController(),note=TextEditingController();
+ await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('د پور پیسې اخیستل','Receive debt payment')),content:Column(mainAxisSize:MainAxisSize.min,children:[Text(t('اوسنی پور: ','Current debt: ')+money(s.customerDebt(customer.id))),field(amount,t('ترلاسه شوې پیسې','Amount received'),num:true),field(note,t('یادښت','Note'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{final a=double.tryParse(amount.text)??0;try{await s.collectCustomerPayment(customer.id,a,note:note.text.trim());if(c.mounted){Navigator.pop(c);ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('قسط ثبت شو','Payment recorded'))));}}catch(e){if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('مبلغ یا پور ناسم دی','Invalid amount or debt'))));}},child:Text(t('ثبت','Save')))]));
 }
 Future<void> showPurchases(BuildContext c,RhStore s,String Function(String,String)t)async{
  await showModalBottomSheet(context:c,builder:(_)=>ListView(padding:const EdgeInsets.all(20),children:[Text(t('خریدونه','Purchases'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),...s.purchases.reversed.map((x)=>Card(child:ListTile(title:Text(s.product(x.productId)?.name??''),subtitle:Text(x.quantity.toStringAsFixed(0)+' × '+money(x.unitCost)),trailing:Text(money(x.total))))) ]));
