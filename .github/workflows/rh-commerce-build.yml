@@ -27,6 +27,11 @@ jobs:
           cp pubspec.yaml build_app/pubspec.yaml
           rm -rf build_app/lib
           cp -R lib build_app/lib
+      - name: Configure Android authentication support
+        working-directory: build_app
+        run: |
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts
+          find android/app/src/main/kotlin -name MainActivity.kt -exec sed -i 's/FlutterActivity/FlutterFragmentActivity/g' {} +
       - name: Get packages
         working-directory: build_app
         run: flutter pub get
