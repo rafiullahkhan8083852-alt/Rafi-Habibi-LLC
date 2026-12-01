@@ -35,6 +35,9 @@ jobs:
       - name: Get packages
         working-directory: build_app
         run: flutter pub get
+      - name: Format Dart source
+        working-directory: build_app
+        run: dart format lib
       - name: Analyze
         working-directory: build_app
         run: flutter analyze --no-fatal-infos
