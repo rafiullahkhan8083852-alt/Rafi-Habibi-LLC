@@ -84,6 +84,64 @@ void main() {
     expect(store.sales.single.quantity, 2);
   });
 
+  test('credit sale requires a registered customer', () async {
+    final product = Product(
+      name: 'Test item',
+      purchasePrice: 10,
+      salePrice: 20,
+      quantity: 5,
+      lowStockThreshold: 1,
+    );
+    await store.addProduct(product);
+
+    final sale = Sale(
+      productId: product.id,
+      customerId: null,
+      quantity: 1,
+      unitPrice: 20,
+      costPrice: 10,
+      paid: 0,
+      date: DateTime.now(),
+    );
+
+    await expectLater(store.addSale(sale), throwsException);
+    expect(store.product(product.id)!.quantity, 5);
+    expect(store.sales, isEmpty);
+  });
+
+  test('invalid product and purchase values are rejected', () async {
+    await expectLater(
+      store.addProduct(Product(
+        name: 'Invalid',
+        purchasePrice: 10,
+        salePrice: -1,
+        quantity: 2,
+        lowStockThreshold: 1,
+      )),
+      throwsException,
+    );
+
+    final product = Product(
+      name: 'Valid item',
+      purchasePrice: 10,
+      salePrice: 20,
+      quantity: 2,
+      lowStockThreshold: 1,
+    );
+    await store.addProduct(product);
+
+    await expectLater(
+      store.addPurchase(Purchase(
+        productId: product.id,
+        quantity: 1,
+        unitCost: 0,
+        date: DateTime.now(),
+      )),
+      throwsException,
+    );
+    expect(store.product(product.id)!.quantity, 2);
+  });
+
   test('stock adjustments and payment history survive backup restore', () async {
     final product = Product(
       name: 'Test item',
