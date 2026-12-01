@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'models.dart';
 
 class RhApp extends StatefulWidget {
@@ -8,18 +9,21 @@ class RhApp extends StatefulWidget {
 class _RhAppState extends State<RhApp>{
   final store=RhStore(); bool english=false; int index=0;
   @override void initState(){super.initState();store.load();}
-  String t(String ps,String en)=>english?en:ps;
-  @override Widget build(BuildContext context)=>AnimatedBuilder(
+  String t(String p,String e)=>english?e:p;
+  @override Widget build(BuildContext c)=>AnimatedBuilder(
     animation:store,builder:(_,__)=>MaterialApp(
       debugShowCheckedModeBanner:false,title:'RH Commerce',
       locale:Locale(english?'en':'ps'),supportedLocales:const[Locale('ps'),Locale('en')],
-      theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF173B67)),scaffoldBackgroundColor:const Color(0xFFF5F7FB),cardTheme:CardThemeData(elevation:0,margin:EdgeInsets.zero,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)))),
-      home:!store.ready?const Scaffold(body:Center(child:CircularProgressIndicator())):Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Shell(store:store,english:english,onLanguage:()=>setState(()=>english=!english),index:index,onIndex:(v)=>setState(()=>index=v),t:t))));
+      theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF173B67)),scaffoldBackgroundColor:const Color(0xFFF5F7FB)),
+      home:!store.ready?const Scaffold(body:Center(child:CircularProgressIndicator())):
+      Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,
+        child:Shell(store:store,t:t,index:index,onIndex:(v)=>setState(()=>index=v)))))
+  );
 }
 class Shell extends StatelessWidget{
-  const Shell({super.key,required this.store,required this.english,required this.onLanguage,required this.index,required this.onIndex,required this.t});
-  final RhStore store;final bool english;final VoidCallback onLanguage;final int index;final ValueChanged<int> onIndex;final String Function(String,String)t;
-  @override Widget build(BuildContext context){
+  const Shell({super.key,required this.store,required this.t,required this.index,required this.onIndex});
+  final RhStore store; final String Function(String,String)t; final int index; final ValueChanged<int> onIndex;
+  @override Widget build(BuildContext c){
     final pages=[Dashboard(store:store,t:t),SalesPage(store:store,t:t),ProductsPage(store:store,t:t),MorePage(store:store,t:t)];
     return Scaffold(body:SafeArea(child:pages[index]),bottomNavigationBar:NavigationBar(selectedIndex:index,onDestinationSelected:onIndex,destinations:[
       NavigationDestination(icon:const Icon(Icons.dashboard_rounded),label:t('ډشبورډ','Dashboard')),
@@ -29,32 +33,133 @@ class Shell extends StatelessWidget{
   }
 }
 class Dashboard extends StatelessWidget{
-  const Dashboard({super.key,required this.store,required this.t});final RhStore store;final String Function(String,String)t;
-  @override Widget build(BuildContext context){
-    final actions=[(Icons.point_of_sale_rounded,t('چټک خرڅلاو','Quick Sale'),1),(Icons.person_add_alt_1_rounded,t('نوی مشتری','New Customer'),0),(Icons.credit_card_rounded,t('نوی پور','New Debt'),1),(Icons.inventory_2_rounded,t('نوی جنس','New Product'),2),(Icons.shopping_cart_checkout_rounded,t('نوی خرید','New Purchase'),2),(Icons.directions_car_filled_rounded,t('د موټر مصرف','Vehicle Expense'),3)];
-    return ListView(padding:const EdgeInsets.all(20),children:[
-      Row(children:[Container(width:54,height:54,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B67),Color(0xFF2B6CB0)]),borderRadius:BorderRadius.circular(16)),child:const Text('RH',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:20))),const SizedBox(width:14),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('RH Commerce',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),Text(t('Rafi Habibi مسلکي تجارتي سیستم','Professional business system by Rafi Habibi'),style:TextStyle(color:Colors.grey.shade600,fontSize:12))]))]),
-      const SizedBox(height:18),Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B67),Color(0xFF2B6CB0)]),borderRadius:BorderRadius.circular(24)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t('ستاسو کاروبار، یو مسلکي مرکز','Your business, one professional center'),style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900)),const SizedBox(height:6),Text(t('چټک، منظم او د ورځني خرڅلاو لپاره جوړ شوی','Fast, organized and built for daily sales'),style:TextStyle(color:Colors.white.withOpacity(.85)))])),
-      const SizedBox(height:22),Text(t('چټک کارونه','Quick Actions'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:12),
-      GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:actions.length,gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.28),itemBuilder:(_,i){final a=actions[i];return Card(child:InkWell(borderRadius:BorderRadius.circular(20),onTap:(){if(a.$3==1)Navigator.push(context,MaterialPageRoute(builder:(_)=>SalesPage(store:store,t:t)));if(a.$3==2)Navigator.push(context,MaterialPageRoute(builder:(_)=>ProductsPage(store:store,t:t)));},child:Padding(padding:const EdgeInsets.all(15),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(a.$1,size:27,color:Theme.of(context).colorScheme.primary),const SizedBox(height:9),Text(a.$2,textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w800))]))));}),
-      const SizedBox(height:22),Text(t('د نن ورځې وضعیت','Today at a glance'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:12),
-      Row(children:[Expanded(child:Metric(value:store.todayProfit.toStringAsFixed(0)+' AFN',label:t('نننۍ ګټه','Today Profit'),icon:Icons.trending_up_rounded)),const SizedBox(width:12),Expanded(child:Metric(value:store.todaySales.toStringAsFixed(0)+' AFN',label:t('نننی خرڅلاو','Today Sales'),icon:Icons.point_of_sale_rounded))]),
-      const SizedBox(height:12),Row(children:[Expanded(child:Metric(value:store.totalDebt.toStringAsFixed(0)+' AFN',label:t('ټول پور','Total Debt'),icon:Icons.credit_score_rounded)),const SizedBox(width:12),Expanded(child:Metric(value:store.lowStockCount.toString(),label:t('کم سټاک','Low Stock'),icon:Icons.warning_amber_rounded))])]);
-  }
+  const Dashboard({super.key,required this.store,required this.t}); final RhStore store; final String Function(String,String)t;
+  @override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[
+    Row(children:[Container(width:54,height:54,alignment:Alignment.center,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B67),Color(0xFF2B6CB0)]),borderRadius:BorderRadius.circular(16)),child:const Text('RH',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,fontSize:20))),const SizedBox(width:14),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('RH Commerce',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900)),Text('Rafi Habibi • Offline Commerce',style:TextStyle(color:Colors.grey,fontSize:12))]))]),
+    const SizedBox(height:18),Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF173B67),Color(0xFF2B6CB0)]),borderRadius:BorderRadius.circular(24)),child:Text(t('ستاسو کاروبار، یو مسلکي مرکز','Your business, one professional center'),style:const TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900))),
+    const SizedBox(height:22),Text(t('چټک کارونه','Quick Actions'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:12),
+    GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.25,children:[
+      ActionCard(icon:Icons.point_of_sale_rounded,text:t('چټک خرڅلاو','Quick Sale'),onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>SalesPage(store:store,t:t)))),
+      ActionCard(icon:Icons.person_add_alt_1_rounded,text:t('نوی مشتری','New Customer'),onTap:()=>showCustomerDialog(c,store,t)),
+      ActionCard(icon:Icons.inventory_2_rounded,text:t('نوی جنس','New Product'),onTap:()=>showProductDialog(c,store,t)),
+      ActionCard(icon:Icons.shopping_cart_checkout_rounded,text:t('نوی خرید','New Purchase'),onTap:()=>showPurchaseDialog(c,store,t)),
+      ActionCard(icon:Icons.credit_card_rounded,text:t('نوی پور خرڅلاو','Credit Sale'),onTap:()=>showSaleDialog(c,store,t,creditOnly:true)),
+      ActionCard(icon:Icons.directions_car_filled_rounded,text:t('د موټر مصرف','Vehicle Expense'),onTap:()=>showExpenseDialog(c,store,t,vehicle:true))
+    ]),
+    const SizedBox(height:22),Text(t('د نن ورځې وضعیت','Today at a glance'),style:const TextStyle(fontSize:20,fontWeight:FontWeight.w900)),const SizedBox(height:12),
+    Row(children:[Expanded(child:Metric(value:money(store.todaySales),label:t('نننی خرڅلاو','Today Sales'),icon:Icons.point_of_sale_rounded)),const SizedBox(width:12),Expanded(child:Metric(value:money(store.todayProfit),label:t('خالصه ګټه','Net Profit'),icon:Icons.trending_up_rounded))]),
+    const SizedBox(height:12),Row(children:[Expanded(child:Metric(value:money(store.totalDebt),label:t('ټول پور','Total Debt'),icon:Icons.credit_score_rounded)),const SizedBox(width:12),Expanded(child:Metric(value:store.lowStockCount.toString(),label:t('کم سټاک','Low Stock'),icon:Icons.warning_amber_rounded))])
+  ]);
 }
-class Metric extends StatelessWidget{const Metric({super.key,required this.value,required this.label,required this.icon});final String value,label;final IconData icon;@override Widget build(BuildContext c)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:Theme.of(c).colorScheme.primary),const SizedBox(height:8),Text(value,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),Text(label,style:TextStyle(color:Colors.grey.shade600,fontSize:12))])));}
-class SalesPage extends StatelessWidget{
-  const SalesPage({super.key,required this.store,required this.t});final RhStore store;final String Function(String,String)t;
-  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(20),children:[Text(t('خرڅلاو','Sales'),style:const TextStyle(fontSize:26,fontWeight:FontWeight.w900)),const SizedBox(height:8),Text(t('چټک خرڅلاو او د معاملاتو مدیریت','Quick sales and transaction management'),style:TextStyle(color:Colors.grey.shade600)),const SizedBox(height:20),FilledButton.icon(onPressed:()=>_addSale(context),icon:const Icon(Icons.add_rounded),label:Text(t('چټک خرڅلاو','Quick Sale'))),const SizedBox(height:16),...store.sales.asMap().entries.map((e)=>Card(child:ListTile(title:Text(e.value.product.name),subtitle:Text(e.value.quantity.toStringAsFixed(0)+' × '+e.value.unitPrice.toStringAsFixed(0)+' AFN'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text(e.value.total.toStringAsFixed(0)+' AFN',style:const TextStyle(fontWeight:FontWeight.w800)),IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>store.deleteSale(e.key))]))))]);
-  void _addSale(BuildContext context){if(store.products.isEmpty){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('لومړی جنس اضافه کړه','Add a product first'))));return;}final p=store.products.first;if(p.quantity<1){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('سټاک کافي نه دی','Insufficient stock'))));return;}store.addSale(Sale(customer:null,product:p,quantity:1,unitPrice:p.salePrice,paid:p.salePrice,date:DateTime.now()));}
+String money(double x)=>x.toStringAsFixed(0)+' AFN';
+class ActionCard extends StatelessWidget{
+  const ActionCard({super.key,required this.icon,required this.text,required this.onTap});final IconData icon;final String text;final VoidCallback onTap;
+  @override Widget build(BuildContext c)=>Card(child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(20),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,size:29,color:Theme.of(c).colorScheme.primary),const SizedBox(height:10),Text(text,textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w800))])));
+}
+class Metric extends StatelessWidget{
+  const Metric({super.key,required this.value,required this.label,required this.icon});final String value,label;final IconData icon;
+  @override Widget build(BuildContext c)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:Theme.of(c).colorScheme.primary),const SizedBox(height:8),Text(value,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),Text(label,style:TextStyle(color:Colors.grey.shade600,fontSize:12))])));
 }
 class ProductsPage extends StatelessWidget{
   const ProductsPage({super.key,required this.store,required this.t});final RhStore store;final String Function(String,String)t;
-  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(20),children:[Row(children:[Expanded(child:Text(t('اجناس او سټاک','Products & Stock'),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>_add(context),icon:const Icon(Icons.add_circle_rounded,size:32))]),const SizedBox(height:12),...store.products.asMap().entries.map((e)=>Card(child:ListTile(title:Text(e.value.name),subtitle:Text(t('خرید','Buy')+': '+e.value.purchasePrice.toStringAsFixed(0)+'  •  '+t('خرڅ','Sell')+': '+e.value.salePrice.toStringAsFixed(0)),trailing:Text(e.value.quantity.toStringAsFixed(0)))))]);
-  void _add(BuildContext context){final c=TextEditingController();showDialog(context:context,builder:(_)=>AlertDialog(title:Text(t('نوی جنس','New Product')),content:TextField(controller:c,decoration:InputDecoration(labelText:t('د جنس نوم','Product name'))),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:(){if(c.text.trim().isNotEmpty)store.addProduct(Product(name:c.text.trim(),purchasePrice:0,salePrice:0,quantity:0,lowStockThreshold:1));Navigator.pop(context);},child:Text(t('ثبت','Save')))]));}
+  @override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[
+    Row(children:[Expanded(child:Text(t('اجناس او سټاک','Products & Stock'),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>showProductDialog(c,store,t),icon:const Icon(Icons.add_circle_rounded,size:32))]),
+    const SizedBox(height:12),if(store.products.isEmpty)Empty(text:t('تر اوسه جنس نشته','No products yet')),
+    ...store.products.map((p)=>Card(child:ListTile(title:Text(p.name,style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(t('خرید','Buy')+': '+money(p.purchasePrice)+' • '+t('خرڅ','Sell')+': '+money(p.salePrice)),leading:CircleAvatar(child:Text(p.quantity.toStringAsFixed(0))),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')showProductDialog(c,store,t,p:p);if(v=='delete')deleteWithConfirm(c,store,()=>store.deleteProduct(p.id),t('دا جنس حذف شي؟','Delete this product?'));},itemBuilder:(_)=>[PopupMenuItem(value:'edit',child:Text(t('سمول','Edit'))),PopupMenuItem(value:'delete',child:Text(t('حذف','Delete')))])))
+  ]);
+}
+class SalesPage extends StatelessWidget{
+  const SalesPage({super.key,required this.store,required this.t});final RhStore store;final String Function(String,String)t;
+  @override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[
+    Row(children:[Expanded(child:Text(t('خرڅلاو','Sales'),style:const TextStyle(fontSize:26,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>showSaleDialog(c,store,t),icon:const Icon(Icons.add_circle_rounded,size:32))]),
+    const SizedBox(height:10),if(store.sales.isEmpty)Empty(text:t('تر اوسه خرڅلاو نشته','No sales yet')),
+    ...store.sales.reversed.map((s){final p=store.product(s.productId),cu=store.customer(s.customerId);return Card(child:ListTile(title:Text(p?.name??t('حذف شوی جنس','Deleted product')),subtitle:Text(s.quantity.toStringAsFixed(0)+' × '+money(s.unitPrice)+' • '+(cu?.name??t('نقدي','Cash'))),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='delete')deleteWithConfirm(c,store,()=>store.deleteSale(s.id),t('دا خرڅلاو حذف شي؟','Delete this sale?'));},itemBuilder:(_)=>[PopupMenuItem(value:'delete',child:Text(t('حذف','Delete')))]));})
+  ]);
 }
 class MorePage extends StatelessWidget{
   const MorePage({super.key,required this.store,required this.t});final RhStore store;final String Function(String,String)t;
-  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(20),children:[Text(t('نور','More'),style:const TextStyle(fontSize:26,fontWeight:FontWeight.w900)),const SizedBox(height:16),tile(context,Icons.directions_car_filled_rounded,t('د موټر مصارف','Vehicle Expenses')),tile(context,Icons.payments_rounded,t('د کاروبار مصارف','Business Expenses')),tile(context,Icons.bar_chart_rounded,t('راپورونه','Reports')),tile(context,Icons.settings_rounded,t('تنظیمات','Settings')),tile(context,Icons.lock_rounded,t('PIN / Fingerprint / Face','PIN / Fingerprint / Face')),tile(context,Icons.backup_rounded,t('Backup & Restore','Backup & Restore'))]);
-  Widget tile(BuildContext c,IconData i,String s)=>Card(child:ListTile(leading:Icon(i,color:Theme.of(c).colorScheme.primary),title:Text(s,style:const TextStyle(fontWeight:FontWeight.w700)),trailing:const Icon(Icons.chevron_left_rounded)));
+  @override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[
+    Text(t('نور','More'),style:const TextStyle(fontSize:26,fontWeight:FontWeight.w900)),const SizedBox(height:16),
+    tile(c,Icons.people_alt_rounded,t('مشتریان او پورونه','Customers & Debts'),()=>showCustomers(c,store,t)),
+    tile(c,Icons.shopping_cart_rounded,t('خریدونه','Purchases'),()=>showPurchases(c,store,t)),
+    tile(c,Icons.payments_rounded,t('د کاروبار مصارف','Business Expenses'),()=>showExpenses(c,store,t)),
+    tile(c,Icons.directions_car_filled_rounded,t('د موټر مصارف','Vehicle Expenses'),()=>showExpenses(c,store,t,vehicle:true)),
+    tile(c,Icons.bar_chart_rounded,t('راپورونه','Reports'),()=>showReports(c,store,t)),
+    tile(c,Icons.settings_rounded,t('تنظیمات','Settings'),()=>showSettings(c,store,t)),
+    tile(c,Icons.backup_rounded,t('Backup / Restore','Backup / Restore'),()=>showBackup(c,store,t)),
+    tile(c,Icons.delete_sweep_rounded,t('Trial Data پاکول','Clear Trial Data'),()=>confirmClear(c,store,t))
+  ]);
+  Widget tile(BuildContext c,IconData i,String s,VoidCallback onTap)=>Card(child:ListTile(onTap:onTap,leading:Icon(i,color:Theme.of(c).colorScheme.primary),title:Text(s,style:const TextStyle(fontWeight:FontWeight.w700)),trailing:const Icon(Icons.chevron_left_rounded)));
+}
+class Empty extends StatelessWidget{const Empty({super.key,required this.text});final String text;@override Widget build(BuildContext c)=>Padding(padding:const EdgeInsets.all(30),child:Center(child:Text(text,style:TextStyle(color:Colors.grey.shade600))));}
+
+TextField field(TextEditingController x,String label,{bool num=false})=>TextField(controller:x,keyboardType:num?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,decoration:InputDecoration(labelText:label));
+
+Future<void> deleteWithConfirm(BuildContext c,RhStore s,Future<void> Function() action,String msg)async{final ok=await showDialog<bool>(context:c,builder:(_)=>AlertDialog(title:Text(msg),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('OK'))]));if(ok==true)await action();}
+
+Future<void> showProductDialog(BuildContext c,RhStore s,String Function(String,String)t,{Product? p})async{
+ final n=TextEditingController(text:p?.name??''),b=TextEditingController(text:p==null?'':p.purchasePrice.toString()),se=TextEditingController(text:p==null?'':p.salePrice.toString()),q=TextEditingController(text:p==null?'':p.quantity.toString()),l=TextEditingController(text:p==null?'1':p.lowStockThreshold.toString());
+ await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(p==null?t('نوی جنس','New Product'):t('جنس سمول','Edit Product')),content:SingleChildScrollView(child:Column(children:[field(n,t('د جنس نوم','Product name')),field(b,t('خرید قیمت','Purchase price'),num:true),field(se,t('خرڅلاو قیمت','Sale price'),num:true),field(q,t('موجوده مقدار','Current quantity'),num:true),field(l,t('د کم سټاک حد','Low-stock threshold'),num:true)])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{if(n.text.trim().isEmpty)return;final x=Product(id:p?.id,name:n.text.trim(),purchasePrice:double.tryParse(b.text)??0,salePrice:double.tryParse(se.text)??0,quantity:double.tryParse(q.text)??0,lowStockThreshold:double.tryParse(l.text)??1);if(p==null)await s.addProduct(x);else await s.updateProduct(x);if(c.mounted)Navigator.pop(c);},child:Text(t('ثبت','Save')))]));
+}
+Future<void> showCustomerDialog(BuildContext c,RhStore s,String Function(String,String)t,{Customer? old})async{
+ final n=TextEditingController(text:old?.name??''),ph=TextEditingController(text:old?.phone??'');await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('نوی مشتری','New Customer')),content:Column(mainAxisSize:MainAxisSize.min,children:[field(n,t('نوم','Name')),field(ph,t('موبایل','Phone'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{if(n.text.trim().isEmpty)return;final x=Customer(id:old?.id,name:n.text.trim(),phone:ph.text.trim());if(old==null)await s.addCustomer(x);else await s.updateCustomer(x);if(c.mounted)Navigator.pop(c);},child:Text(t('ثبت','Save')))]));
+}
+Future<void> showSaleDialog(BuildContext c,RhStore s,String Function(String,String)t,{bool creditOnly=false})async{
+ if(s.products.isEmpty){ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('لومړی جنس اضافه کړه','Add a product first'))));return;}
+ String pid=s.products.first.id,cid='';final q=TextEditingController(text:'1'),pr=TextEditingController(text:s.products.first.salePrice.toString()),paid=TextEditingController(text:creditOnly?'0':s.products.first.salePrice.toString());
+ await showDialog(context:c,builder:(_)=>StatefulBuilder(builder:(ctx,set){
+  final p=s.product(pid)!;return AlertDialog(title:Text(t('خرڅلاو ثبتول','Record Sale')),content:SingleChildScrollView(child:Column(children:[
+    DropdownButtonFormField<String>(value:pid,items:s.products.map((x)=>DropdownMenuItem(value:x.id,child:Text(x.name))).toList(),onChanged:(v){if(v!=null){set(()=>pid=v);pr.text=s.product(v)!.salePrice.toString();}},decoration:InputDecoration(labelText:t('جنس','Product'))),
+    field(q,t('مقدار','Quantity'),num:true),field(pr,t('د خرڅلاو قیمت','Sale price'),num:true),
+    DropdownButtonFormField<String>(value:cid,items:[DropdownMenuItem(value:'',child:Text(t('نقدي مشتری','Cash customer'))),...s.customers.map((x)=>DropdownMenuItem(value:x.id,child:Text(x.name)))],onChanged:(v)=>set(()=>cid=v??''),decoration:InputDecoration(labelText:t('مشتری','Customer'))),
+    field(paid,t('ورکړل شوې پیسې','Paid amount'),num:true)
+  ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{
+   final qty=double.tryParse(q.text)??0,price=double.tryParse(pr.text)??0,pay=double.tryParse(paid.text)??0;
+   if(qty<=0||price<0||pay<0||pay>qty*price||qty>p.quantity){ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(t('د خرڅلاو معلومات ناسم دي','Invalid sale data'))));return;}
+   await s.addSale(Sale(productId:pid,customerId:cid.isEmpty?null:cid,quantity:qty,unitPrice:price,costPrice:p.purchasePrice,paid:pay,date:DateTime.now()));if(ctx.mounted)Navigator.pop(ctx);
+  },child:Text(t('ثبت','Save')))]);}));
+}
+Future<void> showPurchaseDialog(BuildContext c,RhStore s,String Function(String,String)t)async{
+ if(s.products.isEmpty){ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('لومړی جنس اضافه کړه','Add a product first'))));return;}
+ String pid=s.products.first.id;final q=TextEditingController(text:'1'),cost=TextEditingController(text:s.products.first.purchasePrice.toString());
+ await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('نوی خرید','New Purchase')),content:Column(mainAxisSize:MainAxisSize.min,children:[
+  DropdownButtonFormField<String>(value:pid,items:s.products.map((x)=>DropdownMenuItem(value:x.id,child:Text(x.name))).toList(),onChanged:(v){if(v!=null)pid=v;},decoration:InputDecoration(labelText:t('جنس','Product'))),field(q,t('مقدار','Quantity'),num:true),field(cost,t('واحد قیمت','Unit cost'),num:true)]),actions:[
+  TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{final qty=double.tryParse(q.text)??0,unit=double.tryParse(cost.text)??0;if(qty<=0||unit<0)return;await s.addPurchase(Purchase(productId:pid,quantity:qty,unitCost:unit,date:DateTime.now()));if(c.mounted)Navigator.pop(c);},child:Text(t('ثبت','Save')))]));
+}
+Future<void> showExpenseDialog(BuildContext c,RhStore s,String Function(String,String)t,{bool vehicle=false})async{
+ final amount=TextEditingController(),note=TextEditingController();final cats=vehicle?[t('ګیس/سونګ','Fuel/Gas'),t('تیل','Oil'),t('ترمیم','Repair'),t('نور','Other')]:[t('دکان','Shop'),t('ترانسپورت','Transport'),t('نور','Other')];String cat=cats.first;
+ await showDialog(context:c,builder:(_)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(title:Text(vehicle?t('د موټر مصرف','Vehicle Expense'):t('د کاروبار مصرف','Business Expense')),content:Column(mainAxisSize:MainAxisSize.min,children:[
+  DropdownButtonFormField<String>(value:cat,items:cats.map((x)=>DropdownMenuItem(value:x,child:Text(x))).toList(),onChanged:(v)=>set(()=>cat=v??cat),decoration:InputDecoration(labelText:t('کټګوري','Category'))),field(amount,t('مبلغ','Amount'),num:true),field(note,t('یادښت','Note'))]),actions:[
+  TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{final a=double.tryParse(amount.text)??0;if(a<=0)return;await s.addExpense(Expense(category:vehicle?'vehicle:'+cat:'business:'+cat,amount:a,note:note.text.trim(),date:DateTime.now()));if(ctx.mounted)Navigator.pop(ctx);},child:Text(t('ثبت','Save')))])));
+}
+Future<void> showCustomers(BuildContext c,RhStore s,String Function(String,String)t)async{
+ await showModalBottomSheet(context:c,isScrollControlled:true,builder:(_)=>ListView(padding:const EdgeInsets.all(20),children:[
+  Row(children:[Expanded(child:Text(t('مشتریان او پورونه','Customers & Debts'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>showCustomerDialog(c,s,t),icon:const Icon(Icons.add))]),
+  ...s.customers.map((x)=>Card(child:ListTile(title:Text(x.name),subtitle:Text(x.phone),trailing:Text(money(s.customerDebt(x.id))))))
+ ]));
+}
+Future<void> showPurchases(BuildContext c,RhStore s,String Function(String,String)t)async{
+ await showModalBottomSheet(context:c,builder:(_)=>ListView(padding:const EdgeInsets.all(20),children:[Text(t('خریدونه','Purchases'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),...s.purchases.reversed.map((x)=>Card(child:ListTile(title:Text(s.product(x.productId)?.name??''),subtitle:Text(x.quantity.toStringAsFixed(0)+' × '+money(x.unitCost)),trailing:Text(money(x.total))))) ]));
+}
+Future<void> showExpenses(BuildContext c,RhStore s,String Function(String,String)t,{bool vehicle=false})async{
+ final list=s.expenses.where((e)=>vehicle?e.category.startsWith('vehicle:'):e.category.startsWith('business:')).toList();await showModalBottomSheet(context:c,builder:(_)=>ListView(padding:const EdgeInsets.all(20),children:[
+  Row(children:[Expanded(child:Text(vehicle?t('د موټر مصارف','Vehicle Expenses'):t('د کاروبار مصارف','Business Expenses'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>showExpenseDialog(c,s,t,vehicle:vehicle),icon:const Icon(Icons.add))]),
+  ...list.reversed.map((x)=>Card(child:ListTile(title:Text(x.category.split(':').last),subtitle:Text(x.note),trailing:Text(money(x.amount)))))
+ ]));
+}
+Future<void> showReports(BuildContext c,RhStore s,String Function(String,String)t)async{
+ final sales=s.sales.fold(0.0,(a,x)=>a+x.total),gross=s.sales.fold(0.0,(a,x)=>a+x.profit),net=gross-s.totalExpenses;await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('راپورونه','Reports')),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+ Text(t('ټول خرڅلاو','Total sales')+': '+money(sales)),Text(t('ناخالصه ګټه','Gross profit')+': '+money(gross)),Text(t('ټول مصارف','Expenses')+': '+money(s.totalExpenses)),Text(t('خالصه ګټه','Net profit')+': '+money(net)),Text(t('ټول پور','Receivables')+': '+money(s.totalDebt)),Text(t('کم سټاک','Low stock')+': '+s.lowStockCount.toString())]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('بندول','Close')))]));
+}
+Future<void> showSettings(BuildContext c,RhStore s,String Function(String,String)t)async{
+ await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('تنظیمات','Settings')),content:Text(t('RH Commerce\nOffline • AFN • پښتو / English\nBackup او Trial Data مدیریت فعال دی.','RH Commerce\nOffline • AFN • Pashto / English\nBackup and trial-data management are active.')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('بندول','Close')))]));
+}
+Future<void> showBackup(BuildContext c,RhStore s,String Function(String,String)t)async{
+ final ctrl=TextEditingController();await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('Backup / Restore','Backup / Restore')),content:SingleChildScrollView(child:Column(children:[
+  FilledButton.icon(onPressed:()async{await Clipboard.setData(ClipboardData(text:s.backup()));if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('Backup کاپي شو','Backup copied'))));},icon:const Icon(Icons.copy),label:Text(t('Backup کاپي کول','Copy backup'))),
+  const SizedBox(height:12),TextField(controller:ctrl,maxLines:5,decoration:InputDecoration(labelText:t('Restore JSON دلته واچوه','Paste backup JSON here')))
+ ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{final ok=await s.restore(ctrl.text);if(c.mounted){Navigator.pop(c);ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(ok?t('Restore بریالی شو','Restore successful'):t('Restore ناکام شو','Restore failed'))));}},child:Text(t('Restore','Restore')))]));
+}
+Future<void> confirmClear(BuildContext c,RhStore s,String Function(String,String)t)async{
+ final ok=await showDialog<bool>(context:c,builder:(_)=>AlertDialog(title:Text(t('Trial Data پاکول؟','Clear trial data?')),content:Text(t('دا عمل ټول محلي معلومات پاکوي.','This clears all local data.')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(t('پاکول','Clear')))]));if(ok==true)await s.clearTrialData();
 }
