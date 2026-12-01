@@ -7,13 +7,14 @@ class RhApp extends StatefulWidget {
 }
 class _RhAppState extends State<RhApp>{
   final store=RhStore(); bool english=false; int index=0;
+  @override void initState(){super.initState();store.load();}
   String t(String ps,String en)=>english?en:ps;
   @override Widget build(BuildContext context)=>AnimatedBuilder(
     animation:store,builder:(_,__)=>MaterialApp(
       debugShowCheckedModeBanner:false,title:'RH Commerce',
       locale:Locale(english?'en':'ps'),supportedLocales:const[Locale('ps'),Locale('en')],
       theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF173B67)),scaffoldBackgroundColor:const Color(0xFFF5F7FB),cardTheme:CardThemeData(elevation:0,margin:EdgeInsets.zero,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)))),
-      home:Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Shell(store:store,english:english,onLanguage:()=>setState(()=>english=!english),index:index,onIndex:(v)=>setState(()=>index=v),t:t))));
+      home:!store.ready?const Scaffold(body:Center(child:CircularProgressIndicator())):Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,child:Shell(store:store,english:english,onLanguage:()=>setState(()=>english=!english),index:index,onIndex:(v)=>setState(()=>index=v),t:t))));
 }
 class Shell extends StatelessWidget{
   const Shell({super.key,required this.store,required this.english,required this.onLanguage,required this.index,required this.onIndex,required this.t});
@@ -45,7 +46,7 @@ class Metric extends StatelessWidget{const Metric({super.key,required this.value
 class SalesPage extends StatelessWidget{
   const SalesPage({super.key,required this.store,required this.t});final RhStore store;final String Function(String,String)t;
   @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(20),children:[Text(t('خرڅلاو','Sales'),style:const TextStyle(fontSize:26,fontWeight:FontWeight.w900)),const SizedBox(height:8),Text(t('چټک خرڅلاو او د معاملاتو مدیریت','Quick sales and transaction management'),style:TextStyle(color:Colors.grey.shade600)),const SizedBox(height:20),FilledButton.icon(onPressed:()=>_addSale(context),icon:const Icon(Icons.add_rounded),label:Text(t('چټک خرڅلاو','Quick Sale'))),const SizedBox(height:16),...store.sales.asMap().entries.map((e)=>Card(child:ListTile(title:Text(e.value.product.name),subtitle:Text(e.value.quantity.toStringAsFixed(0)+' × '+e.value.unitPrice.toStringAsFixed(0)+' AFN'),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text(e.value.total.toStringAsFixed(0)+' AFN',style:const TextStyle(fontWeight:FontWeight.w800)),IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>store.deleteSale(e.key))]))))]);
-  void _addSale(BuildContext context){if(store.products.isEmpty){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('لومړی جنس اضافه کړه','Add a product first'))));return;}final p=store.products.first;store.addSale(Sale(customer:null,product:p,quantity:1,unitPrice:p.salePrice,paid:p.salePrice,date:DateTime.now()));}
+  void _addSale(BuildContext context){if(store.products.isEmpty){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('لومړی جنس اضافه کړه','Add a product first'))));return;}final p=store.products.first;if(p.quantity<1){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(t('سټاک کافي نه دی','Insufficient stock'))));return;}store.addSale(Sale(customer:null,product:p,quantity:1,unitPrice:p.salePrice,paid:p.salePrice,date:DateTime.now()));}
 }
 class ProductsPage extends StatelessWidget{
   const ProductsPage({super.key,required this.store,required this.t});final RhStore store;final String Function(String,String)t;
