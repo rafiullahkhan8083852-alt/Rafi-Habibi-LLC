@@ -145,7 +145,7 @@ Future<void> showExpenseDialog(BuildContext c,RhStore s,String Function(String,S
 Future<void> showCustomers(BuildContext c,RhStore s,String Function(String,String)t)async{
  await showModalBottomSheet(context:c,isScrollControlled:true,builder:(_)=>ListView(padding:const EdgeInsets.all(20),children:[
   Row(children:[Expanded(child:Text(t('مشتریان او پورونه','Customers & Debts'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>showCustomerDialog(c,s,t),icon:const Icon(Icons.add))]),
-  ...s.customers.map((x)=>Card(child:ListTile(title:Text(x.name),subtitle:Text(x.phone+' • '+t('پاتې پور','Balance')+': '+money(s.customerDebt(x.id))),trailing:Row(mainAxisSize:MainAxisSize.min,children:[Text(money(s.customerDebt(x.id))),if(s.customerDebt(x.id)>0)IconButton(tooltip:t('د پور قسط ثبتول','Record payment'),icon:const Icon(Icons.payments_outlined),onPressed:()=>showCollectPayment(c,s,t,x))]))))
+  ...s.customers.map((x)=>Card(child:ListTile(title:Text(x.name),subtitle:Text(x.phone+' • '+t('پاتې پور','Balance')+': '+money(s.customerDebt(x.id))),trailing:Wrap(mainAxisSize:MainAxisSize.min,children:[if(s.customerDebt(x.id)>0)IconButton(tooltip:t('د پور قسط ثبتول','Record payment'),icon:const Icon(Icons.payments_outlined),onPressed:()=>showCollectPayment(c,s,t,x)),PopupMenuButton<String>(onSelected:(v){if(v=='edit')showCustomerDialog(c,s,t,old:x);if(v=='delete')deleteWithConfirm(c,s,()=>s.deleteCustomer(x.id),t('دا مشتری حذف شي؟','Delete this customer?'));},itemBuilder:(_)=>[PopupMenuItem(value:'edit',child:Text(t('سمول','Edit'))),PopupMenuItem(value:'delete',child:Text(t('حذف','Delete')))])])))
  ]));
 }
 Future<void> showCollectPayment(BuildContext c,RhStore s,String Function(String,String)t,Customer customer)async{
