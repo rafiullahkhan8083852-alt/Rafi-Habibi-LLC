@@ -205,8 +205,31 @@ Future<void> showJournal(BuildContext c,RhStore s,String Function(String,String)
  ])));
 }
 Future<void> showReports(BuildContext c,RhStore s,String Function(String,String)t)async{
- final sales=s.sales.fold(0.0,(a,x)=>a+x.total),gross=s.sales.fold(0.0,(a,x)=>a+x.profit),net=gross-s.totalExpenses;await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('راپورونه','Reports')),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
- Text(t('ټول خرڅلاو','Total sales')+': '+money(sales)),Text(t('ناخالصه ګټه','Gross profit')+': '+money(gross)),Text(t('ټول مصارف','Expenses')+': '+money(s.totalExpenses)),Text(t('خالصه ګټه','Net profit')+': '+money(net)),Text(t('ټول پور','Receivables')+': '+money(s.totalDebt)),Text(t('کم سټاک','Low stock')+': '+s.lowStockCount.toString())]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('بندول','Close')))]));
+ final sales=s.sales.fold(0.0,(a,x)=>a+x.total);
+ final gross=s.sales.fold(0.0,(a,x)=>a+x.profit);
+ final net=gross-s.totalExpenses;
+ await showDialog(context:c,builder:(_)=>AlertDialog(
+  title:Text(t('راپورونه','Reports')),
+  content:SingleChildScrollView(child:Column(
+   mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(t('مالي لنډیز','Financial summary'),style:const TextStyle(fontWeight:FontWeight.w900)),
+    Text(t('ټول خرڅلاو','Total sales')+': '+money(sales)),
+    Text(t('ناخالصه ګټه','Gross profit')+': '+money(gross)),
+    Text(t('ټول مصارف','Expenses')+': '+money(s.totalExpenses)),
+    Text(t('خالصه ګټه','Net profit')+': '+money(net)),
+    Text(t('ټول پور','Receivables')+': '+money(s.totalDebt)),
+    const Divider(),
+    Text(t('د سټاک راپور','Stock report'),style:const TextStyle(fontWeight:FontWeight.w900)),
+    if(s.products.isEmpty)Text(t('جنس نشته','No products')),
+    ...s.products.map((p)=>Text('${p.name}: ${p.quantity}'+(p.quantity<=p.lowStockThreshold?' • '+t('کم سټاک','Low stock'):''))),
+    const Divider(),
+    Text(t('د مشتریانو پورونه','Customer balances'),style:const TextStyle(fontWeight:FontWeight.w900)),
+    if(s.customers.isEmpty)Text(t('مشتری نشته','No customers')),
+    ...s.customers.where((x)=>s.customerDebt(x.id)>0).map((x)=>Text('${x.name}: ${money(s.customerDebt(x.id))}')),
+   ],
+  )),
+  actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('بندول','Close')))],
+ ));
 }
 Future<void> showSettings(BuildContext c,RhStore s,String Function(String,String)t)async{
  await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('تنظیمات','Settings')),content:Text(t('RH Commerce\nOffline • AFN • پښتو / English\nBackup او Trial Data مدیریت فعال دی.','RH Commerce\nOffline • AFN • Pashto / English\nBackup and trial-data management are active.')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('بندول','Close')))]));
