@@ -74,7 +74,7 @@ class SalesPage extends StatelessWidget{
   @override Widget build(BuildContext c)=>ListView(padding:const EdgeInsets.all(20),children:[
     Row(children:[Expanded(child:Text(t('خرڅلاو','Sales'),style:const TextStyle(fontSize:26,fontWeight:FontWeight.w900))),IconButton(onPressed:()=>showSaleDialog(c,store,t),icon:const Icon(Icons.add_circle_rounded,size:32))]),
     const SizedBox(height:10),if(store.sales.isEmpty)Empty(text:t('تر اوسه خرڅلاو نشته','No sales yet')),
-    ...store.sales.reversed.map((s){final p=store.product(s.productId),cu=store.customer(s.customerId);return Card(child:ListTile(title:Text(p?.name??t('حذف شوی جنس','Deleted product')),subtitle:Text(s.quantity.toStringAsFixed(0)+' × '+money(s.unitPrice)+' • '+(cu?.name??t('نقدي','Cash'))),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='delete')deleteWithConfirm(c,store,()=>store.deleteSale(s.id),t('دا خرڅلاو حذف شي؟','Delete this sale?'));},itemBuilder:(_)=>[PopupMenuItem(value:'delete',child:Text(t('حذف','Delete')))])));})
+    ...store.sales.reversed.map((s){final p=store.product(s.productId),cu=store.customer(s.customerId);return Card(child:ListTile(title:Text(p?.name??t('حذف شوی جنس','Deleted product')),subtitle:Text(s.quantity.toStringAsFixed(0)+' × '+money(s.unitPrice)+' • '+(cu?.name??t('نقدي','Cash'))),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='return')showSaleReturnDialog(c,store,t,s);if(v=='delete')deleteWithConfirm(c,store,()=>store.deleteSale(s.id),t('دا خرڅلاو حذف شي؟','Delete this sale?'));},itemBuilder:(_)=>[PopupMenuItem(value:'return',child:Text(t('د جنس واپس اخیستل','Process return'))),PopupMenuItem(value:'delete',child:Text(t('حذف','Delete')))])));})
   ]);
 }
 class MorePage extends StatelessWidget{
@@ -122,6 +122,21 @@ Future<void> showSaleDialog(BuildContext c,RhStore s,String Function(String,Stri
    if(qty<=0||price<=0||pay<0||pay>qty*price||qty>p.quantity||(pay+0.000001<qty*price&&cid.isEmpty)){ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(t('معلومات ناسم دي؛ د پور خرڅلاو لپاره مشتری وټاکه','Invalid sale; select a customer for credit sales'))));return;}
    try{await s.addSale(Sale(productId:pid,customerId:cid.isEmpty?null:cid,quantity:qty,unitPrice:price,costPrice:p.purchasePrice,paid:pay,date:DateTime.now()));if(ctx.mounted)Navigator.pop(ctx);}catch(_){if(ctx.mounted)ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(t('خرڅلاو ثبت نه شو؛ معلومات بیا وګوره','Sale could not be saved; check the details'))));}
   },child:Text(t('ثبت','Save')))]);}));
+}
+Future<void> showSaleReturnDialog(BuildContext c,RhStore s,String Function(String,String)t,Sale sale)async{
+ final already=s.saleReturnedQty(sale.id),maxQty=sale.quantity-already,maxRefund=s.paid-s.saleRefunded(sale.id);
+ final qty=TextEditingController(text:maxQty.toStringAsFixed(0)),refund=TextEditingController(text:'0'),note=TextEditingController();
+ await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('د خرڅلاو واپس اخیستل','Sales return')),content:Column(mainAxisSize:MainAxisSize.min,children:[
+   Text(t('اعظمي واپس مقدار: ','Maximum return quantity: ')+maxQty.toStringAsFixed(2)),
+   field(qty,t('واپس مقدار','Return quantity'),num:true),
+   Text(t('اعظمي بېرته ورکړه: ','Maximum refund: ')+money(maxRefund)),
+   field(refund,t('بېرته ورکړل شوې پیسې','Refund paid'),num:true),
+   field(note,t('یادښت','Note')),
+ ]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{
+   final q=double.tryParse(qty.text)??0,r=double.tryParse(refund.text)??0;
+   if(q<=0||q>maxQty+0.000001||r<0||r>maxRefund+0.000001){ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('د واپس معلومات ناسم دي','Invalid return details'))));return;}
+   try{await s.addSaleReturn(SaleReturn(saleId:sale.id,quantity:q,refund:r,date:DateTime.now(),note:note.text.trim()));if(c.mounted)Navigator.pop(c);}catch(_){if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('واپس ثبت نه شو','Return could not be saved'))));}}
+ ,child:Text(t('واپس ثبتول','Save return')))]));
 }
 Future<void> showPurchaseDialog(BuildContext c,RhStore s,String Function(String,String)t)async{
  if(s.products.isEmpty){ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('لومړی جنس اضافه کړه','Add a product first'))));return;}
