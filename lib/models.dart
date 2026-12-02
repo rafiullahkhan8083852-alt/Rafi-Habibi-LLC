@@ -124,7 +124,27 @@ Future<void> collectCustomerPayment(String customerId,double amount,{String note
  Future<void> deleteExpense(String id)async{expenses.removeWhere((e)=>e.id==id);await _save();}
  Future<void> clearTrialData()async{products.clear();customers.clear();sales.clear();purchases.clear();expenses.clear();payments.clear();adjustments.clear();returns.clear();audit.clear();cashReconciliations.clear();await _save();}
  String backup()=>jsonEncode({'version':4,'products':products.map((e)=>e.toJson()).toList(),'customers':customers.map((e)=>e.toJson()).toList(),'sales':sales.map((e)=>e.toJson()).toList(),'purchases':purchases.map((e)=>e.toJson()).toList(),'expenses':expenses.map((e)=>e.toJson()).toList(),'payments':payments.map((e)=>e.toJson()).toList(),'adjustments':adjustments.map((e)=>e.toJson()).toList(),'returns':returns.map((e)=>e.toJson()).toList(),'audit':audit.map((e)=>e.toJson()).toList(),'cashReconciliations':cashReconciliations.map((e)=>e.toJson()).toList()});
- Future<bool> restore(String text)async{try{final r=Map<String,dynamic>.from(jsonDecode(text));if(r['version'] is num && (r['version'] as num).toInt()>4)return false;final np=_list(r['products'],Product.fromJson),nc=_list(r['customers'],Customer.fromJson),ns=_list(r['sales'],Sale.fromJson),npu=_list(r['purchases'],Purchase.fromJson),ne=_list(r['expenses'],Expense.fromJson),npm=_list(r['payments'],DebtPayment.fromJson),na=_list(r['adjustments'],StockAdjustment.fromJson),nr=_list(r['returns'],SaleReturn.fromJson),nau=_list(r['audit'],AuditEntry.fromJson),ncr=_list(r['cashReconciliations'],CashReconciliation.fromJson);if(np.any((x)=>x.id.isEmpty||x.name.trim().isEmpty||x.quantity<0)||ns.any((x)=>x.quantity<=0||x.paid<0||x.paid>x.total)||npm.any((x)=>x.amount<=0)||na.any((x)=>x.quantityDelta==0)||nr.any((x)=>x.quantity<=0||x.refund<0||!ns.any((s)=>s.id==x.saleId)))return false;products..clear()..addAll(np);customers..clear()..addAll(nc);sales..clear()..addAll(ns);purchases..clear()..addAll(npu);expenses..clear()..addAll(ne);payments..clear()..addAll(npm);adjustments..clear()..addAll(na);returns..clear()..addAll(nr);audit..clear()..addAll(nau);cashReconciliations..clear()..addAll(ncr);await _save();return true;}catch(_){return false;}}
+ Future<bool> restore(String text)async{
+  try{
+    final r=Map<String,dynamic>.from(jsonDecode(text));
+    final version=r['version'];
+    if(version is num && version.toInt()>4)return false;
+    final np=_list(r['products'],Product.fromJson),nc=_list(r['customers'],Customer.fromJson),ns=_list(r['sales'],Sale.fromJson),npu=_list(r['purchases'],Purchase.fromJson),ne=_list(r['expenses'],Expense.fromJson),npm=_list(r['payments'],DebtPayment.fromJson),na=_list(r['adjustments'],StockAdjustment.fromJson),nr=_list(r['returns'],SaleReturn.fromJson),nau=_list(r['audit'],AuditEntry.fromJson),ncr=_list(r['cashReconciliations'],CashReconciliation.fromJson);
+    final productIds=np.map((x)=>x.id).toSet(),customerIds=nc.map((x)=>x.id).toSet(),saleIds=ns.map((x)=>x.id).toSet();
+    if(productIds.length!=np.length||customerIds.length!=nc.length||saleIds.length!=ns.length)return false;
+    if(np.any((x)=>x.id.isEmpty||x.name.trim().isEmpty||!x.purchasePrice.isFinite||!x.salePrice.isFinite||!x.quantity.isFinite||!x.lowStockThreshold.isFinite||x.purchasePrice<0||x.salePrice<=0||x.quantity<0||x.lowStockThreshold<0))return false;
+    if(ns.any((x)=>x.id.isEmpty||!productIds.contains(x.productId)||(x.customerId!=null&&!customerIds.contains(x.customerId))||x.quantity<=0||!x.quantity.isFinite||!x.unitPrice.isFinite||!x.costPrice.isFinite||!x.paid.isFinite||x.unitPrice<0||x.costPrice<0||x.paid<0||x.paid>x.total||(x.paid<x.total&&x.customerId==null)))return false;
+    if(npu.any((x)=>x.id.isEmpty||!productIds.contains(x.productId)||x.quantity<=0||!x.quantity.isFinite||!x.unitCost.isFinite||x.unitCost<0))return false;
+    if(ne.any((x)=>x.id.isEmpty||x.amount<=0||!x.amount.isFinite))return false;
+    if(npm.any((x)=>x.id.isEmpty||!customerIds.contains(x.customerId)||x.amount<=0||!x.amount.isFinite))return false;
+    if(na.any((x)=>x.id.isEmpty||!productIds.contains(x.productId)||x.quantityDelta==0||!x.quantityDelta.isFinite))return false;
+    if(nr.any((x)=>x.id.isEmpty||!saleIds.contains(x.saleId)||x.quantity<=0||!x.quantity.isFinite||x.refund<0||!x.refund.isFinite))return false;
+    if(nau.any((x)=>x.id.isEmpty)||ncr.any((x)=>x.id.isEmpty||!x.openingCash.isFinite||!x.closingCash.isFinite))return false;
+    products..clear()..addAll(np);customers..clear()..addAll(nc);sales..clear()..addAll(ns);purchases..clear()..addAll(npu);expenses..clear()..addAll(ne);payments..clear()..addAll(npm);adjustments..clear()..addAll(na);returns..clear()..addAll(nr);audit..clear()..addAll(nau);cashReconciliations..clear()..addAll(ncr);
+    await _save();
+    return true;
+  }catch(_){return false;}
+ }
  void _validateProduct(Product x){if(x.name.trim().isEmpty||!x.purchasePrice.isFinite||x.purchasePrice<0||!x.salePrice.isFinite||x.salePrice<=0||!x.quantity.isFinite||x.quantity<0||!x.lowStockThreshold.isFinite||x.lowStockThreshold<0)throw Exception('Invalid product');}
  bool _day(DateTime a,DateTime b)=>a.year==b.year&&a.month==b.month&&a.day==b.day;
 }
