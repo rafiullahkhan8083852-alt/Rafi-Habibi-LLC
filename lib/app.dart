@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:io';
+import 'dart:convert';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:crypto/crypto.dart';
 import 'package:local_auth/local_auth.dart';
@@ -137,6 +144,11 @@ class MorePage extends StatelessWidget{
     tile(c,Icons.menu_book_rounded,t('ورځنۍ روزنامچه','Daily Journal'),()=>showJournal(c,store,t)),
     tile(c,Icons.tune_rounded,t('د سټاک تعدیل','Stock Adjustment'),()=>showStockAdjustment(c,store,t)),
     tile(c,Icons.settings_rounded,t('تنظیمات','Settings'),()=>showSettings(c,store,t)),
+    tile(c,Icons.account_balance_wallet_rounded,t('د نغدو پیسو تصفیه','Cash Reconciliation'),()=>showCashReconciliation(c,store,t)),
+    tile(c,Icons.history_rounded,t('د فعالیتونو تاریخچه','Audit History'),()=>showAuditHistory(c,store,t)),
+    tile(c,Icons.receipt_long_rounded,t('رسید PDF / شریکول','PDF Receipt / Share'),()=>showReceiptPicker(c,store,t)),
+    tile(c,Icons.email_rounded,t('Gmail / Email','Gmail / Email'),()=>openGmail(c,t)),
+    tile(c,Icons.backup_rounded,t('فایلي Backup / Restore','File Backup / Restore'),()=>showFileBackup(c,store,t)),
     tile(c,Icons.fingerprint_rounded,t('امنیت: PIN / بایومیټریک','Security: PIN / Biometrics'),()=>showSecurity(c,t)),
     tile(c,Icons.backup_rounded,t('Backup / Restore','Backup / Restore'),()=>showBackup(c,store,t)),
 
@@ -259,7 +271,8 @@ Future<void> showJournal(BuildContext c,RhStore s,String Function(String,String)
   ...s.purchases.map((x)=>(date:x.date,title:t('خرید','Purchase'),detail:s.product(x.productId)?.name??'',amount:x.total)),
   ...s.expenses.map((x)=>(date:x.date,title:x.category.startsWith('vehicle:')?t('د موټر مصرف','Vehicle expense'):t('د کاروبار مصرف','Business expense'),detail:x.note,amount:x.amount)),
   ...s.payments.map((x)=>(date:x.date,title:t('د پور قسط','Debt payment'),detail:s.customer(x.customerId)?.name??'',amount:x.amount)),
-  ...s.adjustments.map((x)=>(date:x.date,title:t('د سټاک تعدیل','Stock adjustment'),detail:(s.product(x.productId)?.name??'')+' • '+x.reason,amount:x.quantityDelta))
+  ...s.adjustments.map((x)=>(date:x.date,title:t('د سټاک تعدیل','Stock adjustment'),detail:(s.product(x.productId)?.name??'')+' • '+x.reason,amount:x.quantityDelta)),
+  ...s.returns.map((x){final rs=s.sales.where((z)=>z.id==x.saleId).firstOrNull;return (date:x.date,title:t('واپس اخیستل','Sale return'),detail:s.product(rs?.productId??'')?.name??'',amount:x.refund);})
  ]..sort((a,b)=>b.date.compareTo(a.date));
  await showModalBottomSheet(context:c,isScrollControlled:true,builder:(_)=>SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
   Text(t('ورځنۍ روزنامچه','Daily Journal'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),
@@ -268,8 +281,8 @@ Future<void> showJournal(BuildContext c,RhStore s,String Function(String,String)
  ])));
 }
 Future<void> showReports(BuildContext c,RhStore s,String Function(String,String)t)async{
- final sales=s.sales.fold(0.0,(a,x)=>a+x.total);
- final gross=s.sales.fold(0.0,(a,x)=>a+x.profit);
+ final sales=s.sales.fold(0.0,(a,x)=>a+(x.total-(s.saleReturnedQty(x.id)*x.unitPrice)));
+ final gross=s.sales.fold(0.0,(a,x)=>a+s.saleProfit(x));
  final net=gross-s.totalExpenses;
  await showDialog(context:c,builder:(_)=>AlertDialog(
   title:Text(t('راپورونه','Reports')),
@@ -346,4 +359,45 @@ Future<void> showSecurity(BuildContext c,String Function(String,String)t)async{
     ]),
     actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('بندول','Close')))]
   ));
+}
+
+
+Future<void> showFileBackup(BuildContext c,RhStore s,String Function(String,String)t)async{
+ await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('فایلي Backup / Restore','File Backup / Restore')),content:Column(mainAxisSize:MainAxisSize.min,children:[
+  FilledButton.icon(icon:const Icon(Icons.save_alt),label:Text(t('Backup فایل جوړول','Create backup file')),onPressed:()async{try{final path=await FilePicker.platform.saveFile(dialogTitle:'Save RH Commerce Backup',fileName:'rh_commerce_backup.json',type:FileType.custom,allowedExtensions:['json']);if(path==null)return;await File(path).writeAsString(s.backup());if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('Backup فایل جوړ شو','Backup file created'))));}catch(_){if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('Backup جوړ نه شو','Backup failed'))));}}),
+  const SizedBox(height:10),
+  FilledButton.icon(icon:const Icon(Icons.folder_open),label:Text(t('Backup فایل Restore کول','Restore backup file')),onPressed:()async{try{final r=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true);if(r==null)return;final f=r.files.single;final text=f.path!=null?await File(f.path!).readAsString():utf8.decode(f.bytes!);final ok=await s.restore(text);if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(ok?t('Restore بریالی شو','Restore successful'):t('Restore ناکام شو','Restore failed'))));}catch(_){if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('Restore ناکام شو','Restore failed'))));}}),
+  const SizedBox(height:8),Text(t('Backup فایل په خوندي ځای کې وساته.','Keep the backup file in a safe place.'),style:TextStyle(color:Colors.grey,fontSize:12))
+ ]),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('بندول','Close')))]));
+}
+
+Future<void> showReceiptPicker(BuildContext c,RhStore s,String Function(String,String)t)async{
+ if(s.sales.isEmpty){ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('لومړی خرڅلاو ثبت کړه','Record a sale first'))));return;}
+ final sale=s.sales.last;final p=s.product(sale.productId);final cu=s.customer(sale.customerId);final doc=pw.Document();
+ doc.addPage(pw.Page(build:(_)=>pw.Column(children:[
+  pw.Text('RH Commerce',style:pw.TextStyle(fontSize:22,fontWeight:pw.FontWeight.bold)),pw.SizedBox(height:12),pw.Text('Receipt'),pw.Divider(),
+  pw.Text('Product: '+(p?.name??'')),pw.Text('Quantity: '+sale.quantity.toString()),pw.Text('Unit price: '+sale.unitPrice.toStringAsFixed(2)+' AFN'),
+  pw.Text('Total: '+(sale.total-(s.saleReturnedQty(sale.id)*sale.unitPrice)).toStringAsFixed(2)+' AFN'),pw.Text('Paid: '+sale.paid.toStringAsFixed(2)+' AFN'),
+  pw.Text('Balance: '+s.saleRemaining(sale).toStringAsFixed(2)+' AFN'),if(cu!=null)pw.Text('Customer: '+cu.name),pw.SizedBox(height:20),pw.Text('Rafi Habibi • RH Commerce')
+ ])));
+ await Printing.sharePdf(bytes:await doc.save(),filename:'rh_receipt_'+sale.id+'.pdf');
+}
+
+Future<void> openGmail(BuildContext c,String Function(String,String)t)async{
+ try{final ok=await launchUrl(Uri.parse('https://mail.google.com/mail/u/0/#inbox?compose=new'),mode:LaunchMode.externalApplication);if(!ok&&c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('Gmail خلاص نه شو','Gmail could not be opened'))));}catch(_){if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(t('Gmail خلاص نه شو','Gmail could not be opened'))));}
+}
+
+Future<void> showCashReconciliation(BuildContext c,RhStore s,String Function(String,String)t)async{
+ final opening=TextEditingController(),closing=TextEditingController(),note=TextEditingController();final now=DateTime.now();
+ await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('د نغدو پیسو تصفیه','Cash Reconciliation')),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+  field(opening,t('د ورځې پیل Cash','Opening cash'),num:true),field(closing,t('حقیقي Closing Cash','Actual closing cash'),num:true),field(note,t('یادښت','Note')),
+  Text(t('د ثبت وروسته Expected Cash حسابېږي.','Expected cash is calculated after saving.'),style:TextStyle(color:Colors.grey,fontSize:12))
+ ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('لغوه','Cancel'))),FilledButton(onPressed:()async{final o=double.tryParse(opening.text)??-1,cl=double.tryParse(closing.text)??-1;if(o<0||cl<0)return;await s.addCashReconciliation(CashReconciliation(date:now,openingCash:o,closingCash:cl,note:note.text.trim()));if(c.mounted)Navigator.pop(c);},child:Text(t('ثبت','Save')))]));
+}
+
+Future<void> showAuditHistory(BuildContext c,RhStore s,String Function(String,String)t)async{
+ await showModalBottomSheet(context:c,isScrollControlled:true,builder:(_)=>SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
+  Text(t('د فعالیتونو تاریخچه','Audit History'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),if(s.audit.isEmpty)Empty(text:t('تر اوسه فعالیت نشته','No activity yet')),
+  ...s.audit.reversed.map((x)=>Card(child:ListTile(title:Text(x.action),subtitle:Text(x.details+' • '+x.date.toLocal().toString().substring(0,16)))))
+ ])));
 }
