@@ -124,7 +124,7 @@ Future<void> showSaleDialog(BuildContext c,RhStore s,String Function(String,Stri
   },child:Text(t('ثبت','Save')))]);}));
 }
 Future<void> showSaleReturnDialog(BuildContext c,RhStore s,String Function(String,String)t,Sale sale)async{
- final already=s.saleReturnedQty(sale.id),maxQty=sale.quantity-already,maxRefund=s.paid-s.saleRefunded(sale.id);
+ final already=s.saleReturnedQty(sale.id),maxQty=sale.quantity-already,maxRefund=sale.paid-s.saleRefunded(sale.id);
  final qty=TextEditingController(text:maxQty.toStringAsFixed(0)),refund=TextEditingController(text:'0'),note=TextEditingController();
  await showDialog(context:c,builder:(_)=>AlertDialog(title:Text(t('د خرڅلاو واپس اخیستل','Sales return')),content:Column(mainAxisSize:MainAxisSize.min,children:[
    Text(t('اعظمي واپس مقدار: ','Maximum return quantity: ')+maxQty.toStringAsFixed(2)),
