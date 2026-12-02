@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:crypto/crypto.dart';
 import 'package:local_auth/local_auth.dart';
 import 'models.dart';
 
@@ -8,20 +10,66 @@ class RhApp extends StatefulWidget {
   @override State<RhApp> createState()=>_RhAppState();
 }
 class _RhAppState extends State<RhApp>{
-  final store=RhStore(); bool english=false; int index=0;
-  @override void initState(){super.initState();store.load();}
+  final store=RhStore(); bool english=false; int index=0; bool locked=true; bool loadingPrefs=true;
+  @override void initState(){super.initState(); _loadPrefs(); store.load();}
+  Future<void> _loadPrefs() async {
+    final p=await SharedPreferences.getInstance();
+    if(!mounted)return;
+    setState(()=>english=p.getBool('rh_english')??false);
+    final enabled=p.getBool('rh_lock_enabled')??false;
+    setState(()=>locked=enabled);
+    setState(()=>loadingPrefs=false);
+  }
+  Future<void> setLanguage(bool en) async {
+    final p=await SharedPreferences.getInstance(); await p.setBool('rh_english',en);
+    if(mounted)setState(()=>english=en);
+  }
+  Future<void> setLockEnabled(bool enabled) async {
+    final p=await SharedPreferences.getInstance(); await p.setBool('rh_lock_enabled',enabled);
+    if(mounted)setState(()=>locked=enabled);
+  }
   String t(String p,String e)=>english?e:p;
   @override Widget build(BuildContext c)=>AnimatedBuilder(
     animation:store,builder:(_,__)=>MaterialApp(
       debugShowCheckedModeBanner:false,title:'RH Commerce',
       locale:Locale(english?'en':'ps'),supportedLocales:const[Locale('ps'),Locale('en')],
       theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF173B67)),scaffoldBackgroundColor:const Color(0xFFF5F7FB)),
-      home:!store.ready?const Scaffold(body:Center(child:CircularProgressIndicator())):
+      home:loadingPrefs||!store.ready?const Scaffold(body:Center(child:CircularProgressIndicator())):
+      locked?LockScreen(t:t,onUnlocked:()=>setState(()=>locked=false)):
       Directionality(textDirection:english?TextDirection.ltr:TextDirection.rtl,
-        child:Shell(store:store,t:t,index:index,onIndex:(v)=>setState(()=>index=v),onLanguage:()=>setState(()=>english=!english))))
+        child:Shell(store:store,t:t,index:index,onIndex:(v)=>setState(()=>index=v),onLanguage:()=>setLanguage(!english))))
   );
 }
-class Shell extends StatelessWidget{
+\nclass LockScreen extends StatefulWidget{
+  const LockScreen({super.key,required this.t,required this.onUnlocked});
+  final String Function(String,String)t; final VoidCallback onUnlocked;
+  @override State<LockScreen> createState()=>_LockScreenState();
+}
+class _LockScreenState extends State<LockScreen>{
+  final pin=TextEditingController(); bool busy=false; String error='';
+  Future<void> unlock() async {
+    if(busy)return; setState(()=>busy=true);
+    final p=await SharedPreferences.getInstance();
+    final saved=p.getString('rh_pin_hash');
+    bool ok=false;
+    if(saved!=null && pin.text.isNotEmpty){
+      ok=sha256.convert(utf8.encode(pin.text)).toString()==saved;
+    }
+    if(!ok && (p.getBool('rh_biometric_enabled')??false)){
+      try{ok=await LocalAuthentication().authenticate(localizedReason:'Unlock RH Commerce',options:const AuthenticationOptions(biometricOnly:false,stickyAuth:true));}catch(_){}
+    }
+    if(!mounted)return;
+    if(ok){widget.onUnlocked();}else{setState(()=>error=widget.t('PIN ناسم دی','Incorrect PIN'));}setState(()=>busy=false);
+  }
+  @override Widget build(BuildContext c)=>Scaffold(body:Center(child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    Container(width:72,height:72,alignment:Alignment.center,decoration:BoxDecoration(color:Theme.of(c).colorScheme.primary,borderRadius:BorderRadius.circular(22)),child:const Text('RH',style:TextStyle(color:Colors.white,fontSize:25,fontWeight:FontWeight.w900))),
+    const SizedBox(height:18),Text(widget.t('RH Commerce','RH Commerce'),style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),
+    const SizedBox(height:8),Text(widget.t('د اپلیکیشن د خلاصولو لپاره PIN داخل کړئ','Enter your PIN to unlock')),
+    const SizedBox(height:18),TextField(controller:pin,obscureText:true,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:widget.t('PIN','PIN'),errorText:error.isEmpty?null:error)),
+    const SizedBox(height:14),SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:unlock,child:Text(widget.t('خلاصول','Unlock'))))
+  ]))));
+}
+\nclass Shell extends StatelessWidget{
   const Shell({super.key,required this.store,required this.t,required this.index,required this.onIndex,required this.onLanguage});
   final RhStore store; final String Function(String,String)t; final int index; final ValueChanged<int> onIndex; final VoidCallback onLanguage;
   @override Widget build(BuildContext c){
@@ -260,6 +308,30 @@ Future<void> confirmClear(BuildContext c,RhStore s,String Function(String,String
 }
 
 Future<void> showSecurity(BuildContext c,String Function(String,String)t)async{
+  final p=await SharedPreferences.getInstance();
+  final pin=TextEditingController(),confirm=TextEditingController();
+  bool enabled=p.getBool('rh_lock_enabled')??false, bio=p.getBool('rh_biometric_enabled')??false;
+  await showDialog(context:c,builder:(_)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(
+    title:Text(t('امنیت','Security')),
+    content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(t('د اپلیکیشن PIN قفل','App PIN lock')),value:enabled,onChanged:(v)=>set(()=>enabled=v)),
+      if(enabled) ...[
+        TextField(controller:pin,obscureText:true,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:t('نوی PIN','New PIN'))),
+        TextField(controller:confirm,obscureText:true,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:t('PIN بیا ولیکه','Confirm PIN'))),
+      ],
+      SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(t('بایومیټریک','Biometric')),value:bio,onChanged:(v)=>set(()=>bio=v)),
+    ])),
+    actions:[
+      TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(t('لغوه','Cancel'))),
+      FilledButton(onPressed:()async{
+        if(enabled){
+          if(pin.text.length<4||pin.text!=confirm.text){ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content:Text(t('PIN باید لږ تر لږه ۴ عدد وي او یو شان وي','PIN must be at least 4 digits and match'))));return;}
+          await p.setString('rh_pin_hash',sha256.convert(utf8.encode(pin.text)).toString());
+        }
+        await p.setBool('rh_lock_enabled',enabled); await p.setBool('rh_biometric_enabled',bio);
+        if(ctx.mounted)Navigator.pop(ctx);
+      },child:Text(t('ثبت','Save')))
+    ])));
   final auth=LocalAuthentication();
   bool supported=false,biometric=false;
   try{supported=await auth.isDeviceSupported();biometric=await auth.canCheckBiometrics;}catch(_){}
