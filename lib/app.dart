@@ -64,7 +64,7 @@ class _LockScreenState extends State<LockScreen>{
       ok=sha256.convert(utf8.encode(pin.text)).toString()==saved;
     }
     if(!ok && (p.getBool('rh_biometric_enabled')??false)){
-      try{ok=await LocalAuthentication().authenticate(localizedReason:'Unlock RH Commerce',options:const AuthenticationOptions(biometricOnly:false,stickyAuth:true));}catch(_){}
+      try{ok=await LocalAuthentication().authenticate(localizedReason:'Unlock RH Commerce',biometricOnly:false,persistAcrossBackgrounding:true);}catch(_){}
     }
     if(!mounted)return;
     if(ok){widget.onUnlocked();}else{setState(()=>error=widget.t('PIN ناسم دی','Incorrect PIN'));}setState(()=>busy=false);
