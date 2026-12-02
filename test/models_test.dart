@@ -109,6 +109,30 @@ void main() {
     expect(store.sales, isEmpty);
   });
 
+  test('sale return restores stock and reduces debt', () async {
+    final product = Product(name:'Return item', purchasePrice:100, salePrice:150, quantity:5, lowStockThreshold:1);
+    final customer = Customer(name:'Return customer');
+    await store.addProduct(product); await store.addCustomer(customer);
+    final sale = Sale(productId:product.id, customerId:customer.id, quantity:2, unitPrice:150, costPrice:100, paid:0, date:DateTime.now());
+    await store.addSale(sale);
+    expect(store.product(product.id)!.quantity, 3);
+    expect(store.customerDebt(customer.id), 300);
+    await store.addSaleReturn(SaleReturn(saleId:sale.id, quantity:1, refund:0, date:DateTime.now(), note:'Customer return'));
+    expect(store.product(product.id)!.quantity, 4);
+    expect(store.customerDebt(customer.id), 150);
+    expect(store.saleProfit(sale), 50);
+  });
+
+  test('purchase deletion is blocked after sales or stock adjustments', () async {
+    final product = Product(name:'Purchase item', purchasePrice:10, salePrice:20, quantity:0, lowStockThreshold:1);
+    await store.addProduct(product);
+    final purchase = Purchase(productId:product.id, quantity:5, unitCost:10, date:DateTime.now());
+    await store.addPurchase(purchase);
+    await store.addSale(Sale(productId:product.id, customerId:null, quantity:1, unitPrice:20, costPrice:10, paid:20, date:DateTime.now()));
+    await expectLater(store.deletePurchase(purchase.id), throwsException);
+    expect(store.purchases.length, 1);
+  });
+
   test('invalid product and purchase values are rejected', () async {
     await expectLater(
       store.addProduct(Product(
