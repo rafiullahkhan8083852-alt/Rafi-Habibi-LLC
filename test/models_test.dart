@@ -166,6 +166,17 @@ void main() {
     expect(store.product(product.id)!.quantity, 2);
   });
 
+  test('cash reconciliation and audit history are recorded', () async {
+    final product = Product(name:'Cash item', purchasePrice:10, salePrice:20, quantity:5, lowStockThreshold:1);
+    await store.addProduct(product);
+    await store.addSale(Sale(productId:product.id, customerId:null, quantity:1, unitPrice:20, costPrice:10, paid:20, date:DateTime.now()));
+    await store.addExpense(Expense(category:'business:Shop', amount:5, note:'Test', date:DateTime.now()));
+    await store.addCashReconciliation(CashReconciliation(date:DateTime.now(), openingCash:100, closingCash:115));
+    expect(store.audit.isNotEmpty, isTrue);
+    expect(store.cashReconciliations.single.closingCash, 115);
+    expect(store.expectedCashFor(DateTime.now(), 100), 115);
+  });
+
   test('stock adjustments and payment history survive backup restore', () async {
     final product = Product(
       name: 'Test item',
