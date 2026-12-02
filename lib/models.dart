@@ -68,7 +68,7 @@ class RhStore extends ChangeNotifier{
  double customerDebt(String id)=>sales.where((s)=>s.customerId==id).fold(0.0,(a,s)=>a+saleRemaining(s));
  double saleReturnedQty(String saleId)=>returns.where((r)=>r.saleId==saleId).fold(0.0,(a,r)=>a+r.quantity);
  double saleRefunded(String saleId)=>returns.where((r)=>r.saleId==saleId).fold(0.0,(a,r)=>a+r.refund);
- double saleRemaining(Sale s)=>((s.total-saleReturnedQty(s.id))-(s.paid-saleRefunded(s.id))).clamp(0.0,double.infinity);
+ double saleRemaining(Sale s)=>((s.total-(saleReturnedQty(s.id)*s.unitPrice))-(s.paid-saleRefunded(s.id))).clamp(0.0,double.infinity);
  double saleProfit(Sale s)=>s.profit-returns.where((r)=>r.saleId==s.id).fold(0.0,(a,r)=>a+r.quantity*(s.unitPrice-s.costPrice));
  double get todaySales{final n=DateTime.now();return sales.where((s)=>_day(s.date,n)).fold(0.0,(a,s)=>a+s.total);}
  double get todayProfit{final n=DateTime.now();final p=sales.where((s)=>_day(s.date,n)).fold(0.0,(a,s)=>a+saleProfit(s)),e=expenses.where((x)=>_day(x.date,n)).fold(0.0,(a,x)=>a+x.amount);return p-e;}
