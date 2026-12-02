@@ -12,6 +12,11 @@ dependencies:
   shared_preferences: ^2.5.3
   local_auth: ^3.0.2
   crypto: ^3.0.6
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  file_picker: ^10.3.8
+  share_plus: ^12.0.1
+  url_launcher: ^6.3.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
