@@ -47,7 +47,8 @@ class _RhAppState extends State<RhApp>{
         child:Shell(store:store,t:t,index:index,onIndex:(v)=>setState(()=>index=v),onLanguage:()=>setLanguage(!english))))
   );
 }
-\nclass LockScreen extends StatefulWidget{
+
+class LockScreen extends StatefulWidget{
   const LockScreen({super.key,required this.t,required this.onUnlocked});
   final String Function(String,String)t; final VoidCallback onUnlocked;
   @override State<LockScreen> createState()=>_LockScreenState();
@@ -76,7 +77,8 @@ class _LockScreenState extends State<LockScreen>{
     const SizedBox(height:14),SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:unlock,child:Text(widget.t('خلاصول','Unlock'))))
   ]))));
 }
-\nclass Shell extends StatelessWidget{
+
+class Shell extends StatelessWidget{
   const Shell({super.key,required this.store,required this.t,required this.index,required this.onIndex,required this.onLanguage});
   final RhStore store; final String Function(String,String)t; final int index; final ValueChanged<int> onIndex; final VoidCallback onLanguage;
   @override Widget build(BuildContext c){
